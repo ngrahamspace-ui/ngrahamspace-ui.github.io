@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
     const config = window.WEDDING_CONFIG || {};
     const localBackend = config.previewApi && ["localhost", "127.0.0.1"].includes(location.hostname);
-    const live = !!(localBackend || (config.supabaseUrl && config.publishableKey));
+    const live = !!(config.managedApi || localBackend || (config.supabaseUrl && config.publishableKey));
     const api = live ? import("./wedding-client.mjs").then(module => module.createClient(config)) : null;
     // Sample invitations only. Replace this trial with private server-side lookup
     // before adding real guests; never publish a real guest list in browser code.

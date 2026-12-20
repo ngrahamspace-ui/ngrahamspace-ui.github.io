@@ -6,6 +6,15 @@ import {spawn} from 'node:child_process';
 import {JSDOM} from 'jsdom';
 import {emptyState,mutate,statistics,STARTERS,MAINS,csv,applyResponse} from './wedding-model.mjs';
 import {createApplication} from '../supabase/functions/_shared/application.mjs';
+import {createClient as createPublicClient} from './wedding-client.mjs';
+
+const originalFetch=globalThis.fetch;let guestRequest;
+globalThis.fetch=async(url,options)=>{guestRequest={url,options};return new Response('{"guests":[]}');};
+const managedClient=createPublicClient({managedApi:'https://workspace.example/api'});
+assert.ok(managedClient.ready);await managedClient.request('guest-lookup',{name:'Example'});
+assert.equal(guestRequest.url,'https://workspace.example/api');assert.equal(guestRequest.options.credentials,'omit');assert.equal(guestRequest.options.headers.Authorization,undefined);assert.equal(guestRequest.options.headers.apikey,undefined);
+await assert.rejects(managedClient.request('admin-load'),/private wedding workspace/);
+globalThis.fetch=originalFetch;
 
 let state=emptyState();
 state=mutate(state,{type:'save-party',party:{id:'p',name:'Example family',email:'',confirmed:true}}).state;
@@ -90,7 +99,7 @@ const guestStore=memoryStore(fixture);
 const guestApp=createApplication({store:guestStore,authenticate:async()=>null,origins:['https://wedding.example'],siteUrl:'https://wedding.example/'});
 const guestDom=new JSDOM(await readFile(new URL('../_preview/index.html',import.meta.url),'utf8'),{url:'https://wedding.example/',runScripts:'outside-only'});
 const gw=guestDom.window;await new Promise(resolve=>gw.addEventListener('load',resolve));
-gw.WEDDING_CONFIG={supabaseUrl:'https://service.example',publishableKey:'public-test-key'};
+gw.WEDDING_CONFIG={managedApi:'https://service.example/api'};
 gw.testApi={request:async(action,body)=>{const res=await guestApp(new Request('https://service.example/api',{method:'POST',headers:{Origin:'https://wedding.example'},body:JSON.stringify({action,...body})}));const data=await res.json();if(!res.ok)throw Error(data.error);return data;}};
 const guestSource=(await readFile(new URL('./household-rsvp.js',import.meta.url),'utf8')).replace('import("./wedding-client.mjs").then(module => module.createClient(config))','Promise.resolve(window.testApi)');
 gw.eval(guestSource);gw.document.dispatchEvent(new gw.Event('DOMContentLoaded'));

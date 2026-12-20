@@ -6,6 +6,13 @@ exclude:
   - ADMIN-SETUP.md
   - INVITATION-DESIGN.md
   - scripts/admin-preview.mjs
+  - scripts/build-managed-wedding.mjs
+  - scripts/check-managed-remote.mjs
+  - scripts/check-managed-public.mjs
+  - scripts/check-managed-wedding.mjs
+  - scripts/wedding-d1-store.mjs
+  - scripts/wedding-managed-worker.mjs
+  - scripts/wedding-managed-client.mjs
   - scripts/check-admin.mjs
   - scripts/prepare-guest-import.mjs
   - _preview

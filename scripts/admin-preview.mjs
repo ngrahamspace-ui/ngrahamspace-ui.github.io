@@ -1,4 +1,4 @@
-// Loopback-only workspace with SQLite persistence. Production uses Supabase.
+// Loopback-only workspace with SQLite persistence. Production uses managed Sites storage.
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -63,5 +63,5 @@ const server=http.createServer(async(req,res)=>{
         const data=await fs.readFile(filename);res.writeHead(200,{'Content-Type':mime[path.extname(filename).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(req.method==='HEAD'?undefined:data);
     }catch(error){res.writeHead(error.code==='ENOENT'?404:500,{'Content-Type':'text/plain'});res.end(error.code==='ENOENT'?'Not found':'Preview error');}
 });
-server.listen(port,'127.0.0.1',()=>console.log(`Admin: ${origin}/admin/\nGuest RSVP preview: ${origin}/rsvp-preview\nLocal SQLite workspace; live Supabase connection is pending.`));
+server.listen(port,'127.0.0.1',()=>console.log(`Admin: ${origin}/admin/\nGuest RSVP preview: ${origin}/rsvp-preview\nLocal SQLite workspace; production has its own shared database.`));
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>{db.close();process.exit(0);}));

@@ -1,5 +1,6 @@
 import {createClient} from './wedding-client.mjs';
 import {emptyState,statistics,activeGuests,eligibleForSeat,matchesFilter,STARTERS,MAINS,WINES,CAPACITY,csv} from './wedding-model.mjs';
+if(globalThis.WEDDING_CONFIG?.managedAdminUrl)location.replace(globalThis.WEDDING_CONFIG.managedAdminUrl);
 const api=createClient();
 const $=id=>document.getElementById(id);
 const e=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
