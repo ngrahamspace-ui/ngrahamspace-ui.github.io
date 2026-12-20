@@ -1,4 +1,13 @@
 document.addEventListener("DOMContentLoaded", () => {
+    // Upgrade the menu in previously generated invitation pages after normal unlock.
+    const mainUpdates = [
+        ["10-hour slow-braised shin of beef", "Slow cooked blade of beef", "Creamed potatoes, savoy cabbage, bacon, wild mushrooms and braising jus"],
+        ["Sea bass fillet", "Pan roasted salmon fillet", "Crushed new potatoes, fine green beans, lemon and chive cream sauce"]
+    ];
+    document.getElementById("guestMealTemplate")?.content.querySelectorAll('[data-guest-field="main"] option').forEach(option => {
+        const update = mainUpdates.find(([previous, current]) => option.value === previous || option.value === current);
+        if (update) { option.value = update[1]; option.textContent = update[1]; option.dataset.description = update[2]; }
+    });
     const config = window.WEDDING_CONFIG || {};
     const localBackend = config.previewApi && ["localhost", "127.0.0.1"].includes(location.hostname);
     const live = !!(config.managedApi || localBackend || (config.supabaseUrl && config.publishableKey));

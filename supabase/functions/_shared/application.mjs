@@ -1,8 +1,9 @@
-import {emptyState,mutate,normalise,matchGuestName,roster,applyResponse} from '../../../scripts/wedding-model.mjs';
+import {emptyState,mutate,normalise,matchGuestName,roster,applyResponse,normaliseMenu} from '../../../scripts/wedding-model.mjs';
 const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(n=>n.toString(16).padStart(2,'0')).join('');
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const safeError=error=>error instanceof Error?error.message:'Unable to save. Please try again.';
 export function createApplication({store,authenticate,origins,siteUrl,emailConfig,fetcher=fetch,schedule}) {
+    const loadSnapshot=async()=>{const snapshot=await store.load();return {...snapshot,state:normaliseMenu(snapshot.state)};};
     const adminRecipients=(Array.isArray(emailConfig?.admin)?emailConfig.admin:[emailConfig?.admin]).filter(Boolean);
     const emailReady=!!(emailConfig?.apiKey&&emailConfig?.from&&adminRecipients.length);
     async function sendPending() {
@@ -31,10 +32,10 @@ export function createApplication({store,authenticate,origins,siteUrl,emailConfi
             if(action.startsWith('admin-')){
                 const identity=await authenticate(request);if(!identity||!await store.isAdmin(identity.id))return respond({error:'Sign in with an approved admin account.'},401);
                 if(action==='admin-load'){
-                    const snapshot=await store.load();return respond({...snapshot,...await store.history(),capabilities:{email:emailReady}});
+                    const snapshot=await loadSnapshot();return respond({...snapshot,...await store.history(),capabilities:{email:emailReady}});
                 }
                 if(action==='admin-mutate'){
-                    const snapshot=await store.load();if(snapshot.revision!==body.revision)return respond({error:'Someone changed the guest list. Refresh before saving your change.',conflict:true},409);
+                    const snapshot=await loadSnapshot();if(snapshot.revision!==body.revision)return respond({error:'Someone changed the guest list. Refresh before saving your change.',conflict:true},409);
                     const result=mutate(snapshot.state,body.change);
                     const revision=await store.commit({expected:snapshot.revision,state:result.state,summary:result.summary,actor:identity.email||'Admin',kind:'admin'});
                     if(revision===null)return respond({error:'The guest list changed while saving. Refresh and try again.',conflict:true},409);
@@ -46,7 +47,7 @@ export function createApplication({store,authenticate,origins,siteUrl,emailConfi
             // Rate limits are persisted and shared across edge instances.
             const ip=request.headers.get('cf-connecting-ip')||request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
             if(!await store.rateLimit(await hash(ip),['guest-lookup','guest-confirm'].includes(action)?30:60))return respond({error:'Too many attempts. Please try again in an hour.'},429);
-            const snapshot=await store.load();
+            const snapshot=await loadSnapshot();
             if(action==='guest-lookup'||action==='guest-confirm'){
                 let challenge;
                 if(action==='guest-confirm'){

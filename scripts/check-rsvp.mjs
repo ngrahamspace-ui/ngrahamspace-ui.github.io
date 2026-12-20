@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { MAINS } from './wedding-model.mjs';
 
 const html = readFileSync('_preview/index.html', 'utf8');
-const dom = new JSDOM(html, { url: 'https://nickandbelinda.com/', runScripts: 'outside-only' });
+const staticMains=JSDOM.fragment(html).querySelector('#guestMealTemplate').content.querySelector('[data-guest-field="main"]');
+assert.deepEqual([...staticMains.options].slice(1).map(option=>option.value), MAINS);
+const legacyHtml=html.replaceAll('Slow cooked blade of beef','10-hour slow-braised shin of beef').replaceAll('Pan roasted salmon fillet','Sea bass fillet').replace('Creamed potatoes, savoy cabbage, bacon, wild mushrooms and braising jus','Previous beef description').replace('Crushed new potatoes, fine green beans, lemon and chive cream sauce','Previous fish description');
+const dom = new JSDOM(legacyHtml, { url: 'https://nickandbelinda.com/', runScripts: 'outside-only' });
 const w = dom.window;
 await new Promise(resolve => w.addEventListener('load', resolve));
 let requests = 0;
@@ -11,6 +15,10 @@ w.fetch = () => { requests++; throw new Error('Trial must never send requests');
 w.eval(readFileSync('scripts/household-rsvp.js', 'utf8'));
 w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
 const d = w.document;
+const updatedMains=d.getElementById('guestMealTemplate').content.querySelector('[data-guest-field="main"]');
+assert.deepEqual([...updatedMains.options].slice(1).map(option=>option.value), MAINS, 'Previously generated pages must receive the current main courses');
+assert.equal(updatedMains.options[1].dataset.description,'Creamed potatoes, savoy cabbage, bacon, wild mushrooms and braising jus');
+assert.equal(updatedMains.options[2].dataset.description,'Crushed new potatoes, fine green beans, lemon and chive cream sauce');
 const click = id => d.getElementById(id).click();
 const change = control => control.dispatchEvent(new w.Event('change', { bubbles: true }));
 const cards = () => [...d.querySelectorAll('.household-guest')];

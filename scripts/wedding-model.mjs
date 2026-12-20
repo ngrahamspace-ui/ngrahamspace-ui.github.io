@@ -1,5 +1,11 @@
 export const STARTERS = ['Winter squash soup', 'Smoked salmon and prawn mousse', 'Warm Asian duck salad'];
-export const MAINS = ['10-hour slow-braised shin of beef', 'Sea bass fillet', 'Chargrilled cauliflower steak'];
+export const MAINS = ['Slow cooked blade of beef', 'Pan roasted salmon fillet', 'Chargrilled cauliflower steak'];
+const previousMains = {'10-hour slow-braised shin of beef': MAINS[0], 'Sea bass fillet': MAINS[1]};
+export const canonicalMain = value => previousMains[value] || value;
+export function normaliseMenu(state) {
+    if (!state.guests.some(g => canonicalMain(g.main) !== g.main)) return state;
+    return {...state, guests: state.guests.map(g => ({...g, main: canonicalMain(g.main)}))};
+}
 export const WINES = ['Red', 'White', 'Rosé'];
 export const CAPACITY = 10;
 export const normalise = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-GB');
@@ -35,7 +41,7 @@ export function validateState(state) {
         choose(g.event,['day','evening']); choose(g.attendance,['pending','accepted','declined']); choose(g.age,['adult','child']);
         if (!Array.isArray(g.wine) || g.wine.some(w=>!WINES.includes(w))) fail('Invalid wine preference.');
         if (g.starter && !STARTERS.includes(g.starter)) fail('Invalid starter.');
-        if (g.main && !MAINS.includes(g.main)) fail('Invalid main.');
+        if (g.main && !MAINS.includes(canonicalMain(g.main))) fail('Invalid main.');
         if (g.tableId) {
             if (!eligibleForSeat(g)) fail('Only day guests who have not declined can have a seat.');
             if (!state.tables.some(t=>t.id===g.tableId)) fail('Choose an existing table.');
@@ -52,7 +58,7 @@ export function saveGuest(source, draft) {
         name:clean(draft.name), partyId:clean(draft.partyId,100),
         event:choose(draft.event || 'day',['day','evening']), age:choose(draft.age || 'adult',['adult','child']),
         attendance:choose(draft.attendance || 'pending',['pending','accepted','declined']),
-        starter:clean(draft.starter,150), main:clean(draft.main,150), wine:[...new Set(draft.wine || [])],
+        starter:clean(draft.starter,150), main:canonicalMain(clean(draft.main,150)), wine:[...new Set(draft.wine || [])],
         needs:clean(draft.needs,1500), notes:clean(draft.notes,2000), original:previous?.original || clean(draft.original,500),
         tableId:draft.tableId || null,seat:draft.tableId ? Number(draft.seat) : null,
         archived:!!draft.archived, respondedAt:(draft.attendance||'pending')==='pending'?null:previous?.respondedAt || draft.respondedAt || new Date().toISOString()
@@ -62,7 +68,7 @@ export function saveGuest(source, draft) {
     return guest;
 }
 export function mutate(state, action) {
-    const next=structuredClone(state);let summary='';
+    const next=structuredClone(normaliseMenu(state));let summary='';
     if(action.type==='save-guest') {
         const input={...action.guest};
         if(input.partyId==='__new__'){
@@ -139,7 +145,7 @@ export function statistics(state) {
         unseated:day.filter(g=>!g.tableId).length,provisional:guests.filter(g=>g.tableId&&g.attendance==='pending').length,
         missingEmails:parties.filter(p=>!p.email).length,unconfirmed:parties.filter(p=>!p.confirmed).length,
         starters:STARTERS.map(name=>({name,count:day.filter(g=>g.starter===name).length})),
-        mains:MAINS.map(name=>({name,count:day.filter(g=>g.main===name).length})),
+        mains:MAINS.map(name=>({name,count:day.filter(g=>canonicalMain(g.main)===name).length})),
         wines:WINES.map(name=>({name,count:day.filter(g=>g.wine.includes(name)).length})) };
 }
 export function matchesFilter(g, filter, state) {
@@ -155,12 +161,12 @@ export function matchesFilter(g, filter, state) {
     if(filter==='missing-email')return !state.parties.find(p=>p.id===g.partyId)?.email;
     if(filter==='unconfirmed')return !state.parties.find(p=>p.id===g.partyId)?.confirmed;
     if(filter==='day'||filter==='evening')return g.attendance==='accepted'&&g.event===filter;
-    return g.starter===filter||g.main===filter||g.wine.includes(filter);
+    return g.starter===filter||canonicalMain(g.main)===filter||g.wine.includes(filter);
 }
 export function roster(state,partyId) {return activeGuests(state).filter(g=>g.partyId===partyId).map(g=>({id:g.id,name:g.name,event:g.event}));}
 export function applyResponse(state,partyId,answers,contactEmail,song) {
     const members=roster(state,partyId);if(!Array.isArray(answers)||answers.length!==members.length||new Set(answers.map(a=>a.id)).size!==members.length)fail('Please reply for every guest in your invitation.');
-    const next=structuredClone(state);const p=next.parties.find(p=>p.id===partyId);if(!p)fail('Invitation no longer exists.');p.email=email(contactEmail);if(!p.email)fail('Enter your contact email.');p.song=clean(song,200);
+    const next=structuredClone(normaliseMenu(state));const p=next.parties.find(p=>p.id===partyId);if(!p)fail('Invitation no longer exists.');p.email=email(contactEmail);if(!p.email)fail('Enter your contact email.');p.song=clean(song,200);
     for(const member of members){const answer=answers.find(a=>a.id===member.id);if(!answer)fail('Your invitation has changed. Please find it again.');
         const g=next.guests.find(g=>g.id===member.id);g.attendance=choose(answer.attendance,['accepted','declined']);g.respondedAt=new Date().toISOString();
         const meal=g.attendance==='accepted'&&g.event==='day';g.starter=meal?choose(answer.starter,STARTERS):'';g.main=meal?choose(answer.main,MAINS):'';

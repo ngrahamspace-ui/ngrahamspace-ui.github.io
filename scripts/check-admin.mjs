@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {JSDOM} from 'jsdom';
-import {emptyState,mutate,statistics,STARTERS,MAINS,csv,applyResponse,matchGuestName,roster} from './wedding-model.mjs';
+import {emptyState,mutate,statistics,STARTERS,MAINS,csv,applyResponse,matchGuestName,roster,normaliseMenu} from './wedding-model.mjs';
 import {createApplication} from '../supabase/functions/_shared/application.mjs';
 import {createClient as createPublicClient} from './wedding-client.mjs';
 
@@ -65,6 +65,16 @@ let fixture=emptyState();fixture=mutate(fixture,{type:'save-party',party:{id:'p'
 fixture=mutate(fixture,{type:'save-guest',guest:{id:'day',name:'Alex Example',partyId:'p'}}).state;
 fixture=mutate(fixture,{type:'save-guest',guest:{id:'evening',name:'Jamie Example',partyId:'p',event:'evening'}}).state;
 const store=memoryStore(fixture);
+const previousMenu=structuredClone(fixture);
+previousMenu.guests.forEach((guest,i)=>Object.assign(guest,{event:'day',attendance:'accepted',starter:STARTERS[0],main:i===0?'10-hour slow-braised shin of beef':'Sea bass fillet'}));
+assert.deepEqual(normaliseMenu(previousMenu).guests.map(g=>g.main),MAINS.slice(0,2));
+assert.equal(previousMenu.guests[0].main,'10-hour slow-braised shin of beef','Reading current menu labels must not mutate the source snapshot');
+assert.deepEqual(statistics(previousMenu).mains.map(item=>item.count),[1,1,0]);
+const updatedMenu=mutate(previousMenu,{type:'save-party',party:previousMenu.parties[0]}).state;
+assert.deepEqual(updatedMenu.guests.map(g=>g.main),MAINS.slice(0,2),'An unrelated edit must preserve compatible existing meal choices');
+const previousStore=memoryStore(previousMenu),previousApi=createApplication({store:previousStore,authenticate:async()=>({id:'owner'}),origins:['https://wedding.example'],siteUrl:'https://wedding.example/'});
+const previousResponse=await previousApi(new Request('https://service.example/api',{method:'POST',body:JSON.stringify({action:'admin-load'})}));
+assert.deepEqual((await previousResponse.json()).state.guests.map(g=>g.main),MAINS.slice(0,2),'Admin loads must show current menu labels for saved responses');
 let providerCalls=0;
 const app=createApplication({store,authenticate:async request=>request.headers.get('authorization')==='Bearer owner'?{id:'owner',email:'owner@example.invalid'}:null,origins:['https://wedding.example'],siteUrl:'https://wedding.example/',emailConfig:{apiKey:'test-only',from:'Wedding <test@example.invalid>',admin:'owner@example.invalid'},fetcher:async()=>{providerCalls++;return new Response('{}',{status:503});}});
 async function call(action,body={},admin=false,origin='https://wedding.example'){const result=await app(new Request('https://service.example/api',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...(admin?{Authorization:'Bearer owner'}:{})},body:JSON.stringify({action,...body})}));return {status:result.status,...await result.json()};}
