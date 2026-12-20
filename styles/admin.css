@@ -12,3 +12,7 @@
 @media(max-width:720px){.party-layout{gap:18px}.party-pool .pool-list{display:block}.round-tables{gap:18px}.round-tables .table-card{padding-inline:6px}.table-surface{padding:8px}.table-surface strong{font-size:1.15rem}.table-flower{font-size:1.6rem}.round-table .seat .unseat-button{width:22px;min-height:22px;right:-2px;top:-2px}.round-table .seat-num{width:30px;height:30px}.round-table .seat-name{font-size:.875rem}.table-drop-hint{display:none}}
 @media(prefers-reduced-motion:reduce){.planner-dropzone{transition:none}}
 @media print{.party-pool,.planning-guide,.planner-selection,.unseat-button,.table-drop-hint{display:none!important}.round-tables{grid-template-columns:1fr 1fr;gap:12px}.round-table .seat .seat-target{display:flex!important}.round-table .seat-name{overflow:visible;display:block;font-size:11px}.round-table .seat-target small{font-size:9px}.round-table .seat-num{width:24px;height:24px;font-size:11px}.round-table .seat .seat-target{padding:0;gap:1px}.round-tables .table-card{padding:12px 6px}.table-surface strong{font-size:16px}}
+/* Keep seat labels readable when diagrams become compact. Amber circles carry pending status. */
+.round-table .seat-name{flex:0 0 auto}.round-table .seat-target small{display:none}
+@media(max-width:720px){.round-table .seat-name{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;-webkit-line-clamp:unset;line-height:1.3}.round-table .seat-target{gap:4px}}
+@media print{.round-table .seat-name{white-space:normal;overflow:visible}}
