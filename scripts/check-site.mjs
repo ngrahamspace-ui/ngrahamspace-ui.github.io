@@ -204,35 +204,15 @@ for (const smallScreen of [false, true]) {
     }
     click('showAllStays');
     assert.equal(d.querySelectorAll('[data-stay-map][aria-pressed="true"]').length, 0);
-    assert.equal(new URL(get('openStayMap').href).searchParams.get('query'), 'hotels near Eastington Park Gloucestershire');
+    assert.equal(new URL(get('openStayMap').href).searchParams.get('query'), 'accommodation near Eastington Park Gloucestershire');
 }
 
-// Real date inputs and browser validity; intercept external navigation entirely.
-const stayForm = get('staySearch');
-const input = element => element.dispatchEvent(new w.Event('input', { bubbles: true }));
-const submit = () => stayForm.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
-for (const [checkin, minimum] of [['2027-12-31', '2028-01-01'], ['2028-02-28', '2028-02-29'], ['2028-02-29', '2028-03-01']]) {
-    get('stayCheckin').value = checkin; get('stayCheckout').value = checkin; input(get('stayCheckin'));
-    assert.equal(get('stayCheckout').value, minimum);
-    for (const adults of ['1', '2', '3', '4']) {
-        get('stayAdults').value = adults; input(get('stayAdults'));
-        for (const link of d.querySelectorAll('[data-stay-booking]')) {
-            const url = new URL(link.href);
-            assert.equal(url.searchParams.get('ss'), link.dataset.stayBooking);
-            assert.equal(url.searchParams.get('checkin'), checkin);
-            assert.equal(url.searchParams.get('checkout'), minimum);
-            assert.equal(url.searchParams.get('group_adults'), adults);
-        }
-        const count = opened.length; submit(); assert.equal(opened.length, count + 1);
-        assert.equal(opened.at(-1)[2], 'noopener,noreferrer');
-    }
-}
-get('stayCheckin').value = ''; input(get('stayCheckin'));
-const count = opened.length; submit(); assert.equal(opened.length, count);
-for (const link of d.querySelectorAll('[data-stay-booking]')) {
-    const event = new w.MouseEvent('click', { bubbles: true, cancelable: true });
-    link.dispatchEvent(event); assert(event.defaultPrevented, 'Invalid dates must block hotel links');
-}
+// Accommodation uses ordinary provider links; date and guest controls live there.
+assert.equal(d.querySelectorAll('#accommodation input, #accommodation select, #accommodation form').length, 0);
+assert.equal(d.querySelectorAll('[data-stay-booking]').length, 1);
+assert.equal(d.querySelectorAll('[data-stay-airbnb]').length, 1);
+assert.equal(new URL(get('staySearch').querySelector('a').href).hostname, 'www.booking.com');
+assert(!/backup hotel|backup option|nearby starting points/i.test(get('accommodation').textContent));
 
 // Keepsake open/reveal/close/backdrop/native Escape-close and rapid clicking.
 for (let repeat = 0; repeat < 3; repeat++) {
@@ -252,5 +232,5 @@ for (let repeat = 0; repeat < 3; repeat++) {
     assert.equal(get('legacyEnvelope').getAttribute('aria-expanded'), 'false');
 }
 assert.equal(errors.length, 0, errors.map(String).join('\n'));
-console.log(`PASS: ${d.querySelectorAll('a').length} links, ${d.querySelectorAll('button').length} static buttons, asset/ARIA targets; opaque scrollable menu cascade at 7 widths, keyboard/dismissal/resize; FAQ/taxi disclosures, maps, date/adult combinations, invalid searches, keepsake and animation cancellation. External navigation intercepted.`);
+console.log(`PASS: ${d.querySelectorAll('a').length} links, ${d.querySelectorAll('button').length} static buttons, asset/ARIA targets; opaque scrollable menu cascade at 7 widths, keyboard/dismissal/resize; FAQ/taxi disclosures, maps, simplified accommodation links, keepsake and animation cancellation. External navigation intercepted.`);
 w.close();

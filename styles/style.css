@@ -1877,13 +1877,25 @@ a {
 .stay-map-footer .text-link, .stay-card-actions .text-link { font: 14px/1.6 var(--sans); letter-spacing: 0; text-transform: none; }
 .stay-search { padding: 24px; background: var(--green-deep); color: var(--paper); margin-bottom: 20px; }
 .stay-search h3 { margin: 0 0 18px; font-size: 32px; font-weight: 400; }
-.stay-search-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
-.stay-search-fields > div:last-child { grid-column: 1 / -1; }
-.stay-search label { display: block; margin-bottom: 6px; font: 14px/1.5 var(--sans); }
-.stay-search input, .stay-search select { width: 100%; min-width: 0; min-height: 46px; padding: 10px; border: 1px solid #b6c0b6; border-radius: 0; background: var(--paper); color: var(--ink); font: 16px/1.4 var(--sans); }
-.stay-search select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2326372c' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
 .stay-search .button { width: 100%; border-color: var(--paper); background: var(--paper); color: var(--green-deep); font-size: 12px; }
 .stay-search-note { margin: 14px 0 0; color: #e1e5df; font: 14px/1.6 var(--sans); }
+.stay-planning { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; width: var(--content); margin: 0 auto 32px; border: 1px solid var(--line); background: var(--line); }
+.stay-planning article { padding: clamp(22px, 3vw, 36px); background: var(--paper); }
+.stay-planning .eyebrow { margin: 0 0 10px; color: var(--green); font-size: 13px; }
+.stay-planning h3 { margin: 0 0 14px; font-size: 32px; font-weight: 400; line-height: 1.2; }
+.stay-planning article > p:last-child { margin: 0; color: var(--ink-soft); font-size: 18px; line-height: 1.65; }
+.stay-planning a { color: var(--green-deep); text-underline-offset: 3px; }
+.stay-booking-tip { padding: 0 24px 22px; border-top: 1px solid var(--line); }
+.stay-booking-tip h4 { margin: 20px 0 12px; font-size: 25px; font-weight: 400; }
+.stay-booking-tip p { margin: 12px 0 0; color: var(--ink-soft); font: 14px/1.65 var(--sans); }
+.stay-card--featured { border-top: 3px solid var(--green); }
+.stay-group-heading { padding: 14px 0 0; }
+.stay-group-heading h3 { margin: 0 0 8px; font-size: 30px; font-weight: 400; line-height: 1.2; }
+.stay-group-heading p { margin: 0; color: var(--ink-soft); font: 14px/1.6 var(--sans); }
+.stay-availability-note { margin: 24px 0 0; color: var(--ink-soft); font: 13px/1.7 var(--sans); }
+[data-stay-guide] :is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+@media (min-width: 921px) { [data-stay-guide] .stay-map-panel { max-height: calc(100svh - 120px); overflow-y: auto; } }
+@media (max-width: 620px) { .stay-planning { grid-template-columns: 1fr; } .stay-planning h3 { font-size: 28px; } }
 .stay-cards { display: grid; gap: 20px; }
 .stay-card { display: grid; grid-template-columns: 35% minmax(0, 1fr); border: 1px solid var(--line); background: var(--paper); }
 .stay-card > img { width: 100%; height: 100%; min-height: 270px; object-fit: cover; }
@@ -1937,7 +1949,6 @@ a {
 @media (max-width: 620px) {
     .stay-card { grid-template-columns: 1fr; }
     .stay-card > img { min-height: 0; height: 220px; }
-    .stay-search-fields { grid-template-columns: 1fr; }
     .stay-search { padding: 22px; }
     .travel-guide article { grid-template-columns: 1fr; gap: 14px; }
     .stay-reservation { padding: 22px; }

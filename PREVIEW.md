@@ -10,6 +10,10 @@ Edit `_preview/index.html` for the wedding page, or `_preview/lock.html` for the
 Read-Host 'Preview password' | node scripts/lock-site.mjs
 ```
 
+The Places to Stay guide is also included in `scripts/accommodation.js` so it can update older markup after the normal password unlock. Keep its `accommodationGuideHTML` template and the static accommodation section in `_preview/index.html` in sync; `npm.cmd test` checks both versions. Bump the `data-stay-guide` version in both places when changing a guide already included in a rebuilt encrypted page. The Booking.com and Airbnb links default to 8-9 June 2027 (the night before); guests adjust dates and numbers on those sites. There are no date/adult controls or individual rental examples on the wedding page. Hotels and inns share one list. Wedding-night venue allocations are described separately. Availability notes are dated snapshots, not live inventory.
+
+On 20 December 2026, browser checks for one room/two adults on 8–9 June 2027 showed rooms or rates on Stonehouse Court’s Bespoke Hotels engine, The Stroud’s Guestline engine, IHG for Holiday Inn Express Gloucester South, and Premier Inn Stroud. Airbnb’s dated search showed the Whitminster canalside bungalow (listing 688173710526348669) and King’s Stanley studio (listing 11547358), among other surrounding-area stays. The same Airbnb results also suggested different dates; these were excluded from the examples. Hotel direct links come from their official sites. The website omits prices and remaining-room counts because they change. No accommodation was reserved.
+
 Commit the source edits and regenerated index.html together. Styling and main.js remain editable in their usual locations. Visitors enter the password each time they reload; “Lock preview” returns to the maintenance screen.
 
 This is a casual preview lock on static hosting. The repository, its history, and image URLs can still be public. A short numeric password can be guessed offline. Do not use this to protect sensitive information; use authenticated server hosting for private access. robots.txt and noindex request search exclusion, rather than enforcing it.
