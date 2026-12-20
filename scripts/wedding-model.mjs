@@ -78,6 +78,15 @@ export function mutate(state, action) {
         const t={id:action.table.id,name:clean(action.table.name)};const index=next.tables.findIndex(x=>x.id===t.id);if(index<0)next.tables.push(t);else next.tables[index]=t;summary=`Saved ${t.name}`;
     } else if(action.type==='delete-table') {
         if(next.guests.some(g=>g.tableId===action.id))fail('Remove guests from this table first.');next.tables=next.tables.filter(t=>t.id!==action.id);summary='Removed an empty table';
+    } else if(action.type==='place-guest') {
+        const guest=next.guests.find(g=>g.id===action.guestId),table=next.tables.find(t=>t.id===action.tableId);
+        if(!guest||!eligibleForSeat(guest))fail('Only eligible day guests can be seated.');
+        if(!table)fail('Choose an existing table.');
+        if(!Number.isInteger(action.seat)||action.seat<1||action.seat>CAPACITY)fail('Seats must be between 1 and 10.');
+        const other=next.guests.find(g=>g.tableId===table.id&&g.seat===action.seat&&g.id!==guest.id);
+        if(other){other.tableId=guest.tableId;other.seat=guest.seat;}
+        guest.tableId=table.id;guest.seat=action.seat;
+        summary=other?`Swapped ${guest.name} and ${other.name}`:`Placed ${guest.name} at ${table.name}, seat ${action.seat}`;
     } else if(action.type==='seat-guests') {
         const ids=action.guestIds;if(!Array.isArray(ids)||!ids.length || new Set(ids).size!==ids.length)fail('Select guests to seat.');
         const selected=ids.map(id=>next.guests.find(g=>g.id===id));if(selected.some(g=>!g||!eligibleForSeat(g)))fail('Only eligible day guests can be seated.');

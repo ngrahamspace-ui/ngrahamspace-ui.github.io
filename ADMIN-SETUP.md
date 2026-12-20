@@ -10,10 +10,10 @@ The existing wedding website stays on GitHub Pages. Its `/admin/` page redirects
 ## Using the workspace
 
 - **Guests:** add or edit names, invitation type, attendance, food and notes. New guests in a confirmed party become available for RSVP after saving.
-- **RSVP parties:** review estimated groups and mark each available for RSVP. To regroup, select names in Guests and move them to a party.
+- **RSVP parties:** drag names from the guest finder or another party onto their destination group. Select multiple names to drag them together. Search guests separately from destination parties. For touch or keyboard use, select names and choose **Move selected here**. Review estimated groups and mark each available for RSVP.
 - **Overview:** total invited, received replies, attending, declining, awaiting replies, day/evening totals and outstanding details.
 - **Food & drink:** starter, main and wine counts, children, missing choices and dietary/accessibility notes.
-- **Seating:** select guests individually or by party and place them together. Each table holds ten. Pending guests have provisional seats; declining or evening-only guests cannot occupy day seats.
+- **Seating:** round tables show ten numbered seats. Drag a guest onto an empty seat, onto another guest to swap places, or onto the table centre for the next free place. Drag several selected guests to a table centre to seat them together. Drag seated guests back to the unseated list to remove their places. Touch and keyboard users can select names and use the table controls or click an empty seat for a single guest. Pending places appear amber; declining or evening-only guests cannot occupy day seats. Changes save automatically, and a table cannot exceed ten.
 - **Activity:** saved RSVPs and admin edits appear here. The dashboard refreshes every 30 seconds while open and idle; Refresh also checks immediately.
 - **Exports:** named catering, seating, outstanding replies and JSON backups. Download backups regularly.
 

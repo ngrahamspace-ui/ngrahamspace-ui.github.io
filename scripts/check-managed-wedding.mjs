@@ -51,6 +51,11 @@ await assert.rejects(store.commit({expected:before.revision,state:before.state,s
 assert.equal((await store.load()).revision,before.revision);assert.equal((await store.session('rollback')).consumed,false);
 const claimed=await store.claimEmails();assert.equal(claimed.length,1);assert.equal((await store.claimEmails()).length,0);
 await store.emailResult(claimed[0].id,'sent','provider-id',null);assert.equal((await store.history()).emails[0].status,'sent');
+const liveRevision=(await store.load()).revision;
+const seatSaved=await call('admin-mutate',{revision:liveRevision,change:{type:'place-guest',guestId:'test-guest',tableId:'table-1',seat:6}},auth);
+assert.equal(seatSaved.status,200);assert.equal((await store.load()).state.guests[0].seat,6,'Exact placements persist through the authenticated Worker and D1 adapter');
+const invalidSeat=await call('admin-mutate',{revision:liveRevision+1,change:{type:'place-guest',guestId:'test-guest',tableId:'table-1',seat:11}},auth);
+assert.equal(invalidSeat.status,400);assert.equal((await store.load()).revision,liveRevision+1);
 db.close();console.log('Managed workspace: D1 transactions, authorization, RSVP persistence and token rotation passed.');
 
 // Exercise the actual hosted UI and client rather than a separate mock renderer.
@@ -61,8 +66,8 @@ const {statistics,activeGuests,eligibleForSeat,matchesFilter,WINES,CAPACITY,csv}
 const dom=new JSDOM(assets['/admin/'].body,{url:origin+'/admin/',runScripts:'outside-only'}),w=dom.window;
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
 w.structuredClone=structuredClone;w.WEDDING_CONFIG={managedApi:'/api'};
-let uiState=initial,uiRevision=1;
-w.fetch=async(url,options)=>{const body=JSON.parse(options.body);if(body.action==='admin-mutate'){uiState=mutate(uiState,body.change).state;uiRevision++;}return new Response(JSON.stringify({state:uiState,revision:uiRevision,activity:[],emails:[],capabilities:{email:false}}));};
+let uiState=initial,uiRevision=1,failNext=false;
+w.fetch=async(url,options)=>{const body=JSON.parse(options.body);if(body.action==='admin-mutate'){if(failNext){failNext=false;return new Response('{"error":"Another admin changed these records. Refresh and try again.","conflict":true}',{status:409});}uiState=mutate(uiState,body.change).state;uiRevision++;}return new Response(JSON.stringify({state:uiState,revision:uiRevision,activity:[],emails:[],capabilities:{email:false}}));};
 w.eval(assets['/scripts/wedding-client.mjs'].body.replace('export function createClient','function createClient')+'\nwindow.createClient=createClient;');
 Object.assign(w,{emptyState,statistics,activeGuests,eligibleForSeat,matchesFilter,STARTERS,MAINS,WINES,CAPACITY,csv});
 await w.eval('(async()=>{'+assets['/scripts/admin.mjs'].body.replace(/^import .*;\n/gm,'')+'})()');
@@ -71,5 +76,36 @@ w.document.getElementById('addGuest').click();const form=w.document.getElementBy
 for(let count=0;count<100&&w.document.getElementById('editor').open;count++)await new Promise(resolve=>setTimeout(resolve,10));
 assert.ok(uiState.guests.some(g=>g.name==='Added in hosted admin'));
 w.document.querySelector('[data-view=seating]').click();assert.equal(w.document.querySelectorAll('.seat').length,110);
+assert.equal(w.document.querySelectorAll('.table-surface').length,11);
+const waitFor=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(resolve=>setTimeout(resolve,10));}throw Error('Planner did not reach the expected state.');};
+const tick=()=>new Promise(resolve=>setTimeout(resolve,15));
+const event=(type,transfer)=>{const value=new w.Event(type,{bubbles:true,cancelable:true});Object.defineProperty(value,'dataTransfer',{value:transfer});return value;};
+function startDrag(source){const transfer={data:{},setData(type,value){this.data[type]=value;}};source.dispatchEvent(event('dragstart',transfer));return transfer;}
+async function drop(source,target){const transfer=startDrag(source);target.dispatchEvent(event('dragover',transfer));target.dispatchEvent(event('drop',transfer));w.document.dispatchEvent(event('dragend',transfer));await tick();return transfer;}
+const d=w.document,firstId=initial.guests[0].id,secondId=uiState.guests.find(g=>g.name==='Added in hosted admin').id;
+const firstParty=initial.parties[0].id,secondParty=uiState.guests.find(g=>g.id===secondId).partyId;
+const byId=(selector,key,id)=>Array.from(d.querySelectorAll(selector)).find(node=>node.dataset[key]===id);
+const poolGuest=id=>byId('.pool-list [data-drag-guest]','dragGuest',id);
+const party=id=>byId('[data-drop-party]','dropParty',id);
+const seat=(table,number)=>Array.from(d.querySelectorAll('[data-drop-seat]')).find(node=>node.dataset.dropTable===table&&Number(node.dataset.dropSeat)===number);
+function selectGuest(id){const checkbox=byId('.pool-list [data-select]','select',id);checkbox.checked=true;checkbox.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(d.activeElement.dataset.select,id,'Selection remains keyboard accessible');}
+d.querySelector('[data-view=parties]').click();
+assert.equal(d.querySelectorAll('[data-drop-party]').length,2);
+d.getElementById('partyGuestSearch').value='Test Guest';d.getElementById('partyGuestSearch').dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(d.querySelectorAll('.party-pool [data-select]').length,1);assert.equal(d.querySelectorAll('[data-drop-party]').length,2,'Finding a guest must not hide destination groups');
+await drop(poolGuest(firstId),party(secondParty));assert.equal(uiState.guests.find(g=>g.id===firstId).partyId,secondParty);
+d.getElementById('partyGuestSearch').value='';d.getElementById('partyGuestSearch').dispatchEvent(new w.Event('input',{bubbles:true}));selectGuest(firstId);selectGuest(secondId);
+const group=await drop(poolGuest(firstId),party(firstParty));assert.equal(JSON.parse(group.data['application/x-wedding-guests']).length,2);assert.ok(uiState.guests.every(g=>g.partyId===firstParty));
+const beforeExternal=uiRevision;party(secondParty).dispatchEvent(event('drop',{data:{}}));await tick();assert.equal(uiRevision,beforeExternal,'External drops cannot mutate guest records');
+selectGuest(secondId);byId('[data-move-to-party]','moveToParty',secondParty).click();await tick();assert.equal(uiState.guests.find(g=>g.id===secondId).partyId,secondParty,'Touch and keyboard controls move selected guests');
+d.querySelector('[data-view=seating]').click();selectGuest(firstId);seat('table-1',7).querySelector('.seat-target').click();await tick();assert.equal(uiState.guests.find(g=>g.id===firstId).seat,7);
+await drop(poolGuest(secondId),seat('table-1',7));assert.equal(uiState.guests.find(g=>g.id===firstId).tableId,null);assert.equal(uiState.guests.find(g=>g.id===secondId).seat,7,'An occupied seat accepts a single guest and swaps its occupant');
+await drop(poolGuest(firstId),seat('table-2',3));await drop(seat('table-1',7),seat('table-2',3));assert.equal(uiState.guests.find(g=>g.id===firstId).tableId,'table-1');assert.equal(uiState.guests.find(g=>g.id===firstId).seat,7);assert.equal(uiState.guests.find(g=>g.id===secondId).seat,3);
+await drop(seat('table-2',3),d.querySelector('[data-drop-unseat]'));assert.equal(uiState.guests.find(g=>g.id===secondId).tableId,null);
+failNext=true;await drop(poolGuest(secondId),seat('table-2',8));assert.equal(uiState.guests.find(g=>g.id===secondId).tableId,null);assert.ok(d.getElementById('toast').textContent.includes('Another admin changed'),'A rejected save preserves guest positions and reports the error');assert.ok(!d.body.classList.contains('planner-dragging'));
+startDrag(poolGuest(secondId));d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.ok(!d.body.classList.contains('planner-dragging'));
+for(let i=0;i<9;i++){uiState=mutate(uiState,{type:'save-guest',guest:{id:'full-'+i,name:'Capacity Guest '+i,partyId:firstParty}}).state;uiState=mutate(uiState,{type:'place-guest',guestId:'full-'+i,tableId:'table-1',seat:i<6?i+1:i+2}).state;}
+uiRevision++;d.getElementById('refresh').click();await tick();const fullRevision=uiRevision;
+await drop(poolGuest(secondId),Array.from(d.querySelectorAll('.table-card')).find(node=>node.dataset.dropTable==='table-1'));assert.equal(uiRevision,fullRevision);assert.equal(uiState.guests.filter(g=>g.tableId==='table-1').length,10);assert.ok(d.getElementById('toast').textContent.includes('Tables hold ten'));
+assert.equal(d.querySelectorAll('.seat').length,110);
 w.document.querySelector('[data-view=activity]').click();assert.ok(w.document.getElementById('view').textContent.includes('every 30 seconds'));
-dom.window.close();console.log('Managed admin UI: automatic sign-in restoration, guest editing and 110 seats passed.');
+dom.window.close();console.log('Managed admin UI: guest/group drag and drop, search, keyboard alternatives, exact seats, swaps, unseating, full-table rejection, save failures and 110 graphical seats passed.');
