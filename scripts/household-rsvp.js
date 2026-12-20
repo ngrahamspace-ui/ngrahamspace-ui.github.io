@@ -30,7 +30,132 @@ document.addEventListener("DOMContentLoaded", () => {
         if (text !== undefined) node.textContent = text;
         return node;
     };
-    const announce = message => { status.textContent = message; };
+    const reportIssue = element("div", "rsvp-issue-help");
+    reportIssue.hidden = true;
+    const reportButton = element("button", "text-link", "Report a name issue");
+    reportButton.type = "button";
+    reportButton.setAttribute("aria-haspopup", "dialog");
+    reportButton.setAttribute("aria-controls", "rsvpIssueDialog");
+    reportIssue.append(reportButton);
+    status.after(reportIssue);
+    let lookupError = "";
+    const announce = message => {
+        status.textContent = message;
+        reportIssue.hidden = true;
+    };
+    const lookupFailed = message => {
+        announce(message);
+        lookupError = message;
+        reportIssue.hidden = false;
+    };
+
+    // Build this alongside the RSVP so the password-protected landing page can
+    // use the same reporting flow without rebuilding its encrypted markup.
+    const reportDialog = element("dialog", "rsvp-issue-dialog");
+    reportDialog.id = "rsvpIssueDialog";
+    reportDialog.setAttribute("aria-labelledby", "rsvpIssueTitle");
+    reportDialog.setAttribute("aria-describedby", "rsvpIssueIntro");
+    reportDialog.innerHTML = `
+        <button class="dialog-close" type="button" id="closeRsvpIssue" aria-label="Close issue report">&times;</button>
+        <p class="eyebrow">We're here to help</p>
+        <h2 id="rsvpIssueTitle" tabindex="-1">Report an RSVP issue</h2>
+        <p id="rsvpIssueIntro">Tell us what happened so Nick and Belinda can help with your invitation.</p>
+        <form id="rsvpIssueForm" novalidate>
+            <div class="form-field"><label for="rsvpIssueName">Full name</label><input id="rsvpIssueName" type="text" autocomplete="name" required maxlength="120"></div>
+            <div class="form-field"><label for="rsvpIssueReason">What's the issue?</label><select id="rsvpIssueReason"><option>Full name not working</option><option>Invitation details are incorrect</option><option>Another RSVP issue</option></select></div>
+            <div class="form-field"><label for="rsvpIssueDetails">Additional details <span id="rsvpIssueDetailsHint">Optional</span></label><textarea id="rsvpIssueDetails" rows="3" maxlength="1000" aria-describedby="rsvpIssueDetailsHint" placeholder="For example, another name you use or what you were trying to do."></textarea></div>
+            <p class="form-help">Next, you'll review an email to n.graham.space+error@gmail.com. You'll send it from your own email app.</p>
+            <div class="rsvp-action-row"><button class="text-link" type="button" id="cancelRsvpIssue">Cancel</button><button class="button button--dark" type="submit">Review email</button></div>
+        </form>
+        <section id="rsvpIssueReview" hidden aria-labelledby="rsvpIssueReviewTitle">
+            <h3 id="rsvpIssueReviewTitle" tabindex="-1">Ready to email us?</h3>
+            <p class="form-help">Check the details below, then open the draft and press Send in your email app.</p>
+            <pre class="rsvp-issue-preview" id="rsvpIssuePreview"></pre>
+            <div class="rsvp-action-row"><button class="text-link" type="button" id="editRsvpIssue">Edit details</button><a class="button button--dark" id="openRsvpIssueEmail" href="mailto:n.graham.space+error@gmail.com">Open email draft</a></div>
+            <p class="form-help">No email app? <button class="text-link" type="button" id="copyRsvpIssue">Copy email details</button> and paste them into your email service.</p>
+            <p class="form-status" id="rsvpIssueStatus" role="status" aria-live="polite"></p>
+        </section>`;
+    document.body.append(reportDialog);
+    const reportForm = document.getElementById("rsvpIssueForm");
+    const reportName = document.getElementById("rsvpIssueName");
+    const reportReason = document.getElementById("rsvpIssueReason");
+    const reportDetails = document.getElementById("rsvpIssueDetails");
+    const reportReview = document.getElementById("rsvpIssueReview");
+    const reportPreview = document.getElementById("rsvpIssuePreview");
+    const reportStatus = document.getElementById("rsvpIssueStatus");
+    const reportEmail = document.getElementById("openRsvpIssueEmail");
+    reportButton.addEventListener("click", () => {
+        reportForm.reset();
+        reportName.setCustomValidity("");
+        reportDetails.setCustomValidity("");
+        reportDetails.required = false;
+        document.getElementById("rsvpIssueDetailsHint").textContent = "Optional";
+        reportName.value = document.getElementById("invitationName").value.trim();
+        reportForm.hidden = false;
+        reportReview.hidden = true;
+        reportStatus.textContent = "";
+        reportDialog.showModal();
+        document.body.classList.add("dialog-open");
+        reportName.focus();
+    });
+    ["closeRsvpIssue", "cancelRsvpIssue"].forEach(id => {
+        document.getElementById(id).addEventListener("click", () => reportDialog.close());
+    });
+    reportDialog.addEventListener("click", event => {
+        if (event.target === reportDialog) {
+            const bounds = reportDialog.getBoundingClientRect();
+            if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) reportDialog.close();
+        }
+    });
+    reportDialog.addEventListener("close", () => {
+        document.body.classList.remove("dialog-open");
+        if (!reportIssue.hidden) reportButton.focus();
+    });
+    [reportName, reportDetails].forEach(input => input.addEventListener("input", () => input.setCustomValidity("")));
+    reportReason.addEventListener("change", () => {
+        reportDetails.required = reportReason.value !== "Full name not working";
+        reportDetails.setCustomValidity("");
+        document.getElementById("rsvpIssueDetailsHint").textContent = reportDetails.required ? "Required" : "Optional";
+    });
+    reportForm.addEventListener("submit", event => {
+        event.preventDefault();
+        reportName.setCustomValidity(reportName.value.trim() ? "" : "Please enter your full name.");
+        reportDetails.setCustomValidity(reportDetails.required && !reportDetails.value.trim() ? "Please tell us a little more about the issue." : "");
+        if (!reportForm.reportValidity()) return;
+        const recipient = "n.graham.space+error@gmail.com";
+        const subject = `RSVP issue: ${reportReason.value}`;
+        const body = [
+            "Hi Nick and Belinda,", "", "I need some help with my RSVP.", "",
+            `Full name: ${reportName.value.trim()}`,
+            `Name entered on the website: ${document.getElementById("invitationName").value.trim()}`,
+            `Issue: ${reportReason.value}`,
+            `Additional details: ${reportDetails.value.trim() || "None provided"}`, "",
+            `Website message: ${lookupError}`,
+            `Page: ${location.origin}${location.pathname}`, "", "Thank you!"
+        ].join("\r\n");
+        reportPreview.textContent = `To: ${recipient}\nSubject: ${subject}\n\n${body}`;
+        reportEmail.href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        reportStatus.textContent = "";
+        reportForm.hidden = true;
+        reportReview.hidden = false;
+        document.getElementById("rsvpIssueReviewTitle").focus();
+    });
+    document.getElementById("editRsvpIssue").addEventListener("click", () => {
+        reportReview.hidden = true;
+        reportForm.hidden = false;
+        reportName.focus();
+    });
+    reportEmail.addEventListener("click", () => {
+        reportStatus.textContent = "Your email app should open with a draft. Please press Send there. If it doesn't open, copy the email details instead.";
+    });
+    document.getElementById("copyRsvpIssue").addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(reportPreview.textContent);
+            reportStatus.textContent = "Email details copied. Paste them into your email service and send when ready.";
+        } catch {
+            reportStatus.textContent = "Copy isn't available here. Select and copy the email details shown above, then paste them into your email service.";
+        }
+    });
     const showStep = (step, focus = true) => {
         currentStep = step;
         [lookup, party, review, complete].forEach((section, index) => {
@@ -142,13 +267,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 email.value = ""; song.value = "";
                 document.getElementById("partyTitle").textContent = result.title;
                 renderGuests(); showStep(1);
-            } catch (error) { announce(error.message); }
+            } catch (error) { lookupFailed(error.message); }
             finally { button.disabled = false; }
             return;
         }
         const matches = invitations.filter(item => item.guests.some(guest => normalizeName(guest) === name));
         if (matches.length !== 1) {
-            announce(matches.length > 1
+            lookupFailed(matches.length > 1
                 ? "We found more than one invitation for that name. Please get in touch so we can help."
                 : "We couldn’t match that sample invitation. Try Alex Example or Taylor Example.");
             return;
@@ -249,8 +374,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (live) {
         document.querySelector(".rsvp-trial-note").hidden = true;
         document.querySelector(".trial-shortcuts").hidden = true;
-        document.getElementById("invitationNameHelp").textContent = "Enter your full name exactly as it appears on your invitation.";
-        document.querySelector(".rsvp-intro__copy > p:not(.eyebrow):not(.rsvp-deadline)").textContent = "One person can reply for everyone named on your invitation, with individual attendance and meal choices.";
+        document.getElementById("invitationNameHelp").textContent = "Enter your full name to find your invitation.";
+        lookup.querySelector(".form-help").textContent = "Reply for everyone in your party, with individual attendance and meal choices.";
+        document.querySelector(".rsvp-intro__copy > p:not(.eyebrow):not(.rsvp-deadline)").textContent = "One person can reply for your whole party, with individual attendance and meal choices.";
         document.getElementById("reviewStage").querySelector(".form-help").textContent = "Please check the details for everyone before sending your RSVP.";
         document.getElementById("finishTrial").textContent = "Send RSVP";
         document.getElementById("restartTrial").textContent = "Find another invitation";
