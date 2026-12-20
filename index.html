@@ -1,187 +1,381 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <script src="scripts/rsvp-config.js"></script>
     <meta name="robots" content="noindex, nofollow, noarchive">
-    <meta name="theme-color" content="#263c31">
-    <meta name="description" content="An invitation to celebrate with Nick and Belinda.">
-    <title>You're invited | Nick &amp; Belinda</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="scripts/rsvp-config.js"></script>
+    <meta name="description" content="The wedding of Nick and Belinda at Eastington Park, Gloucestershire, on 9 June 2027.">
+    <meta name="theme-color" content="#f7f3ec">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Nick &amp; Belinda | 9 June 2027">
+    <meta property="og:description" content="Join us at Eastington Park, Gloucestershire, as we celebrate our wedding.">
+    <meta property="og:url" content="https://ngrahamspace-ui.github.io/">
+    <meta property="og:image" content="https://ngrahamspace-ui.github.io/assets/wedding-social-preview.jpg">
+    <meta property="og:image:alt" content="Nick and Belinda in a rose garden with their wedding date and venue">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Nick &amp; Belinda | 9 June 2027">
+    <meta name="twitter:description" content="Join us at Eastington Park, Gloucestershire, as we celebrate our wedding.">
+    <meta name="twitter:image" content="https://ngrahamspace-ui.github.io/assets/wedding-social-preview.jpg">
+    <title>Nick &amp; Belinda | 9 June 2027</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Montserrat:wght@400;500;600&amp;display=swap" rel="stylesheet">
-    <style>
-        :root { color-scheme: light; --paper: #fffdf9; --ink: #263c31; --gold: #b69a68; --sans: "Montserrat", Arial, sans-serif; --serif: "Cormorant Garamond", Georgia, serif; }
-        * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100svh; padding: 40px 24px 28px; display: grid; place-items: center; color: var(--paper); background: radial-gradient(ellipse at 50% 35%, #3e5747 0, #263c31 65%, #203228 100%); font: 18px/1.6 var(--serif); }
-        body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .16; background-image: repeating-linear-gradient(0deg, transparent, transparent 3px, #ffffff0b 3px, #ffffff0b 4px), repeating-linear-gradient(90deg, transparent, transparent 3px, #ffffff09 3px, #ffffff09 4px); }
-        main { width: min(100%, 430px); text-align: center; }
-        .arrival-note { margin: 0 0 48px; color: #eee5d4; font: 500 .875rem/1.6 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
-        .invitation-stage { perspective: 1800px; }
-        .invitation { position: relative; isolation: isolate; transform-style: preserve-3d; }
-        .invitation-face, .invitation-wing { color: var(--ink); background: var(--paper); border: 1px solid #c8b48e; }
-        .invitation-face { position: relative; z-index: 2; padding: 44px 32px 24px; box-shadow: 0 28px 75px #07180f66, inset 0 0 0 7px var(--paper), inset 0 0 0 8px #b69a6859; }
-        .invitation-wing { position: absolute; z-index: 1; inset-block: 0; width: 65%; display: grid; place-content: center; padding: 24px; backface-visibility: hidden; box-shadow: inset 0 0 0 8px var(--paper), inset 0 0 0 9px #b69a6870; transition: transform 850ms 50ms cubic-bezier(.2,.7,.2,1); }
-        .invitation-wing--left { right: 100%; transform-origin: right center; transform: rotateY(178deg); }
-        .invitation-wing--right { left: 100%; transform-origin: left center; transform: rotateY(-178deg); }
-        .wing-flourish { width: 72px; height: 104px; margin: 0 auto 20px; fill: none; stroke: #9a7b43; stroke-width: 1.2; }
-        .invitation-wing p { margin: 0; font-size: 28px; line-height: 1.2; }
-        .invitation-wing small { display: block; margin-top: 12px; color: #535b50; font: .875rem/1.7 var(--sans); }
-        .wax-seal { position: absolute; z-index: 4; top: -31px; left: calc(50% - 31px); width: 62px; height: 62px; display: grid; place-items: center; color: #4d3b1c; background: radial-gradient(circle at 32% 24%, #e3d0a0, #c4a66c 62%, #97743e); border: 1px solid #dcc18e; border-radius: 46% 50% 47% 49%; box-shadow: 0 5px 12px #29332029, inset 0 0 0 5px #c6aa7380, inset 0 0 0 6px #8d703c80; font: 500 20px/1 var(--serif); transition: transform 350ms ease, opacity 350ms ease; }
-        .eyebrow { margin: 0 0 12px; color: #59634f; font: 500 .875rem/1.6 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
-        h1 { margin: 0; font-size: clamp(2.4rem, 7vw, 3.5rem); line-height: 1.1; font-weight: 400; letter-spacing: -.025em; }
-        h1 span { color: #94743f; font-style: italic; }
-        .date { margin: 14px 0 0; color: #535b50; font: .875rem/1.6 var(--sans); letter-spacing: .06em; }
-        .invitation-rule { width: 56px; height: 1px; margin: 24px auto; background: var(--gold); }
-        form { position: relative; text-align: left; font: 1rem/1.6 var(--sans); transition: opacity 180ms ease, transform 250ms ease; }
-        label { display: block; margin-bottom: 8px; font-weight: 500; }
-        .password-field { position: relative; }
-        input, button { font: inherit; border-radius: 3px; }
-        input { width: 100%; min-height: 52px; padding: 12px 76px 12px 14px; border: 1px solid #929c8d; color: var(--ink); background: #fff; }
-        input[aria-invalid="true"] { border-color: #963f36; }
-        .password-toggle { position: absolute; right: 4px; top: 4px; min-width: 60px; min-height: 44px; padding: 8px; border: 0; color: #435746; background: transparent; font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-        .password-hint { margin: 10px 0 18px; color: #535b50; font-size: .875rem; line-height: 1.6; }
-        .unlock-button { width: 100%; min-height: 52px; padding: 14px 16px; border: 1px solid #263c31; color: var(--paper); background: #263c31; font-weight: 500; cursor: pointer; transition: background 150ms ease; }
-        .unlock-button:hover { background: #435746; }
-        button:disabled { cursor: wait; }
-        .unlock-button:disabled { opacity: .8; }
-        :focus-visible { outline: 3px solid #94743f; outline-offset: 3px; }
-        #message { min-height: 3.2em; margin: 12px 0 0; color: #8c3434; font-size: .875rem; line-height: 1.6; }
-        .invitation-welcome { position: absolute; z-index: 3; inset: 32px 20px 20px; display: grid; align-content: center; padding: 24px; background: var(--paper); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 250ms 160ms ease, visibility 250ms 160ms; }
-        .invitation-welcome p { margin: 0; font-size: 38px; line-height: 1.15; }
-        .invitation-welcome span { display: block; margin-top: 18px; color: #535b50; font: .875rem/1.7 var(--sans); }
-        .closing-note { margin: 28px 0 0; color: #e5dfd0; font: .875rem/1.7 var(--sans); }
-        noscript { display: block; margin-top: 24px; }
-        .is-mistaken { animation: gentleNudge 280ms ease; }
-        .is-opening .wax-seal { transform: translateY(-28px) rotate(-14deg) scale(1.08); opacity: 0; }
-        .is-opening .invitation-wing { transform: rotateY(0); }
-        .is-opening .invitation { animation: invitationReveal 1100ms ease both; }
-        .is-opening form { opacity: 0; transform: translateY(8px); pointer-events: none; }
-        .is-opening .invitation-welcome { opacity: 1; visibility: visible; }
-        .is-opening .arrival-note, .is-opening .closing-note { opacity: 0; transition: opacity 200ms ease; }
-        @keyframes gentleNudge { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 65% { transform: translateX(4px); } }
-        @keyframes invitationReveal { 0% { transform: scale(1); opacity: 1; } 70% { transform: scale(.86); opacity: 1; } 100% { transform: scale(.86) translateY(-8px); opacity: 0; } }
-        @media (max-width: 1100px) { @keyframes invitationReveal { 0% { transform: scale(1); opacity: 1; } 70% { transform: scale(.68); opacity: 1; } 100% { transform: scale(.68) translateY(-8px); opacity: 0; } } }
-        @media (max-width: 700px) {
-            body { padding: 48px 20px 24px; overflow-x: clip; }
-            .arrival-note, .closing-note { display: none; }
-            .invitation-face { padding: 38px 24px 16px; }
-            .invitation-rule { margin-block: 16px; }
-            .password-hint { margin: 8px 0 14px; }
-            @keyframes invitationReveal { 0% { transform: scale(1); opacity: 1; } 70% { transform: scale(.42); opacity: 1; } 100% { transform: scale(.42) translateY(-8px); opacity: 0; } }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation: none !important; transition: none !important; }
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Montserrat:wght@400;500;600&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles/style.css?v=2.13">
+    <link rel="stylesheet" href="styles/invitation.css?v=1">
+    <link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&amp;display=swap" rel="stylesheet">
 </head>
 <body>
-    <main aria-labelledby="invitation-title">
-        <p class="arrival-note">An invitation to celebrate with us</p>
-        <div class="invitation-stage">
-            <div class="invitation" id="invitation">
-                <div class="invitation-wing invitation-wing--left" aria-hidden="true">
-                    <svg class="wing-flourish" viewBox="0 0 72 104"><path d="M36 98C22 72 46 48 35 8M33 28C17 30 12 21 11 12C25 12 31 17 33 28ZM34 46C49 45 57 35 58 26C43 27 37 35 34 46ZM29 66C15 65 8 55 9 46C23 48 28 55 29 66ZM31 82C47 80 57 70 57 60C43 61 34 72 31 82Z"/></svg>
-                    <p>With love</p><small>Nick &amp; Belinda</small>
+<!-- Entrance markup, combined with the wedding page by scripts/lock-site.mjs. -->
+<section class="invitation-entry" id="invitationEntry" aria-labelledby="entryTitle" hidden>
+    <div class="entry-masthead" aria-hidden="true"><span>B <i>&amp;</i> N</span><span>THE WEDDING CELEBRATION</span><span>09 / 06 / 27</span></div>
+    <div class="entry-layout">
+        <div class="entry-copy">
+            <p class="entry-script">You're invited</p>
+            <h1 id="entryTitle">Belinda <em>&amp;</em><br> Nicholas</h1>
+            <div class="entry-rule" aria-hidden="true"></div>
+            <p class="entry-date">WEDNESDAY, 9 JUNE 2027</p>
+            <p class="entry-intro">Our favourite people.<br>A beautiful place.<br>A day to remember.</p>
+            <p class="entry-signoff">We can't wait to celebrate with you.</p>
+        </div>
+        <div class="entry-art">
+            <div class="entry-stage">
+                <button class="entry-card" id="invitationCard" type="button" aria-label="Open your invitation" aria-controls="weddingContent">
+                    <span class="entry-inner" aria-hidden="true">
+                        <span class="entry-inner-note">Together with their families</span>
+                        <span class="entry-inner-names">Belinda<br><i>&amp;</i><br>Nicholas</span>
+                        <span class="entry-inner-date">9 JUNE 2027</span>
+                        <span class="entry-inner-place">St Michael &amp; All Angels Church<br><i>followed by celebrations at</i><br>Eastington Park</span>
+                        <img class="entry-inner-art" src="assets/invitation/eastington-watercolour-small.jpg" alt="" width="631" height="900">
+                    </span>
+                    <span class="entry-wing entry-wing--left" aria-hidden="true"><span class="entry-script">With love</span><span>For our favourite people</span><span class="entry-wing-date">09.06.27</span></span>
+                    <span class="entry-wing entry-wing--right" aria-hidden="true"><span class="entry-script">Our day</span><span>The ceremony<br>The celebration<br>The next chapter</span></span>
+                    <span class="entry-cover" aria-hidden="true"><img src="assets/invitation/eastington-watercolour.jpg" srcset="assets/invitation/eastington-watercolour-small.jpg 631w, assets/invitation/eastington-watercolour.jpg 1121w" sizes="(max-width: 700px) 76vw, 400px" width="1121" height="1600" alt="" fetchpriority="high"></span>
+                    <span class="entry-band" aria-hidden="true">
+                        <span class="entry-band-names">BELINDA &amp; NICHOLAS</span>
+                        <span class="entry-band-date">09.06.27</span>
+                        <span class="entry-band-church">St Michael &amp; All Angels Church</span>
+                    </span>
+                </button>
+            </div>
+            <button class="entry-open" id="openInvitation" type="button" aria-controls="weddingContent"><span>Open your invitation</span><svg viewBox="0 0 28 16" width="28" height="16" fill="none" aria-hidden="true"><path d="M0 8h26M19 1l7 7-7 7" stroke="currentColor" stroke-width="1.2"/></svg></button>
+            <p class="entry-hint" id="entryStatus" role="status" aria-live="polite">A little something, just for you.</p>
+        </div>
+    </div>
+    <div class="entry-footer"><span>GLOUCESTERSHIRE, ENGLAND</span><span>With love, always.</span></div>
+</section>
+
+<div id="weddingContent">
+    <a class="skip-link" href="#main-content">Skip to the invitation</a>
+
+    <header class="site-header" id="siteHeader">
+        <a class="monogram" href="#home" aria-label="Nick and Belinda, back to top">N <span>&amp;</span> B</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
+            <span class="menu-toggle__label">Menu</span>
+            <span class="menu-toggle__lines" aria-hidden="true"></span>
+        </button>
+        <nav class="site-nav" id="siteNav" aria-label="Wedding website">
+            <a href="#home">Home</a>
+            <a href="#our-story">Our story</a>
+            <a href="#the-day">Order of the day</a>
+            <a href="#accommodation">Places to stay</a>
+            <a href="#travel">Travel</a>
+            <a href="#questions">FAQ</a>
+            <a class="nav-rsvp" href="#rsvp">RSVP</a>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        <section class="hero" id="home" aria-labelledby="hero-title">
+            <div class="hero__image" role="img" aria-label="Nick and Belinda together beneath a rose-covered arch"></div>
+            <div class="hero__shade"></div>
+            <div class="hero__content">
+                <h1 id="hero-title"><span>Nick</span><i>&amp;</i><span>Belinda</span></h1>
+                <p class="hero__invitation">joyfully invite you to celebrate their wedding</p>
+                <div class="hero__details" aria-label="Wedding date and location">
+                    <span>Wednesday, 9 June 2027</span>
+                    <span aria-hidden="true">•</span>
+                    <span>Eastington Park, Gloucestershire</span>
                 </div>
-                <div class="invitation-wing invitation-wing--right" aria-hidden="true">
-                    <svg class="wing-flourish" viewBox="0 0 72 104"><path d="M36 98C50 72 26 48 37 8M39 28C55 30 60 21 61 12C47 12 41 17 39 28ZM38 46C23 45 15 35 14 26C29 27 35 35 38 46ZM43 66C57 65 64 55 63 46C49 48 44 55 43 66ZM41 82C25 80 15 70 15 60C29 61 38 72 41 82Z"/></svg>
-                    <p>Our next chapter</p><small>We can’t wait to celebrate with you.</small>
-                </div>
-                <div class="invitation-face">
-                    <div class="wax-seal" aria-hidden="true">N &amp; B</div>
-                    <p class="eyebrow">You’re invited</p>
-                    <h1 id="invitation-title">Nick <span>&amp;</span> Belinda</h1>
-                    <p class="date">Wednesday, 9 June 2027</p>
-                    <div class="invitation-rule" aria-hidden="true"></div>
-                    <form id="unlockForm" method="post">
-                        <label for="password">Website password</label>
-                        <div class="password-field">
-                            <input id="password" name="password" type="password" inputmode="numeric" autocomplete="current-password" required aria-describedby="passwordHint message">
-                            <button class="password-toggle" id="showPassword" type="button" aria-label="Show password" aria-pressed="false">Show</button>
-                        </div>
-                        <p class="password-hint" id="passwordHint">Use the password shared with your invitation.</p>
-                        <button class="unlock-button" id="unlockButton" type="submit">Open our invitation</button>
-                        <p id="message" role="status" aria-live="polite"></p>
-                    </form>
-                    <div class="invitation-welcome" aria-hidden="true"><p>We’re so glad<br>you’re here.</p><span>Let the celebrations begin.</span></div>
+                <a class="button button--light" href="#rsvp">RSVP</a>
+            </div>
+            <a class="scroll-cue" href="#our-story" aria-label="Continue to our story">
+                <span>Our story</span>
+                <span class="scroll-cue__line" aria-hidden="true"></span>
+            </a>
+        </section>
+
+        <section class="section story" id="our-story" aria-labelledby="story-title">
+            <div class="section-heading reveal"><p class="eyebrow">A few chapters of us</p><h2 id="story-title">Our Story</h2></div>
+            <div class="story-compact reveal">
+                <figure class="story-compact__image"><img src="assets/proposal-engagement-centered.jpg" alt="Nick and Belinda smiling together as Belinda shows her engagement ring" loading="lazy"></figure>
+                <div class="story-compact__copy">
+                    <article><h3>How we met</h3><p>A house party in Birmingham brought us together in 2013 during University studies. Two years of coach and train trips to see each other between Birmingham and Sheffield followed, before we both found our first jobs and move in together.</p></article>
+                    <article><h3>Our adventures</h3><p>From our first holiday in Belgium to exploring Thailand, we’ve filled the years with new places, shared adventures and plenty of memories.</p></article>
+                    <article><h3>The proposal</h3><p>In a peaceful Bangkok garden, beside a pond full of koi, we began our next chapter with the easiest yes.</p></article>
                 </div>
             </div>
-        </div>
-        <p class="closing-note">For our favourite people, with love.</p>
-        <noscript><style>#unlockForm { display: none; }</style>Please enable JavaScript to open your invitation.</noscript>
-    </main>
-    <script>
-        const preview = {"salt":"V0EA3rP1FnlhZbmXHPVFuA==","iv":"vg5wX6wcmdGxV2fr","iterations":600000,"data":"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"};
-        const decode = value => Uint8Array.from(atob(value), character => character.charCodeAt(0));
-        const form = document.getElementById('unlockForm');
-        const input = document.getElementById('password');
-        const button = document.getElementById('unlockButton');
-        const message = document.getElementById('message');
-        const showPassword = document.getElementById('showPassword');
-        const invitation = document.getElementById('invitation');
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-        let unlocking = false;
+        </section>
 
-        showPassword.addEventListener('click', () => {
-            const visible = input.type === 'password';
-            input.type = visible ? 'text' : 'password';
-            showPassword.textContent = visible ? 'Hide' : 'Show';
-            showPassword.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
-            showPassword.setAttribute('aria-pressed', String(visible));
-        });
-        input.addEventListener('input', () => {
-            input.removeAttribute('aria-invalid');
-            invitation.classList.remove('is-mistaken');
-            message.textContent = '';
-        });
-        form.addEventListener('submit', async event => {
-            event.preventDefault();
-            if (unlocking) return;
-            if (!window.crypto?.subtle) {
-                message.textContent = 'Please open the HTTPS website in an up-to-date browser to view your invitation.';
-                return;
-            }
-            unlocking = true;
-            button.disabled = true;
-            showPassword.disabled = true;
-            input.readOnly = true;
-            button.textContent = 'Opening your invitation…';
-            form.setAttribute('aria-busy', 'true');
-            input.removeAttribute('aria-invalid');
-            invitation.classList.remove('is-mistaken');
-            message.textContent = '';
-            let html;
-            try {
-                const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(input.value.trim()), 'PBKDF2', false, ['deriveKey']);
-                const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: decode(preview.salt), iterations: preview.iterations, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-                const result = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode(preview.iv) }, key, decode(preview.data));
-                html = new TextDecoder().decode(result);
-            } catch {
-                message.textContent = 'That password isn’t quite right. Please check it and try again.';
-                input.setAttribute('aria-invalid', 'true');
-                input.readOnly = false;
-                input.focus();
-                input.select();
-                button.disabled = false;
-                showPassword.disabled = false;
-                button.textContent = 'Open our invitation';
-                form.removeAttribute('aria-busy');
-                unlocking = false;
-                if (!reducedMotion.matches) invitation.classList.add('is-mistaken');
-                return;
-            }
-            message.textContent = 'Welcome. Opening your invitation.';
-            if (!reducedMotion.matches) {
-                document.body.classList.add('is-opening');
-                await new Promise(resolve => window.setTimeout(resolve, 1100));
-            }
-            // Replacing the document runs the wedding page's original scripts.
-            document.open();
-            document.write(html);
-            document.close();
-        });
-    </script>
+        <section class="countdown" aria-labelledby="countdown-title">
+            <div class="countdown__image" role="img" aria-label="Nick and Belinda dancing beneath a rose arch"></div>
+            <div class="countdown__overlay"></div>
+            <div class="countdown__content reveal">
+                <p class="eyebrow">Until we say “I do”</p>
+                <h2 id="countdown-title">The big day is getting closer</h2>
+                <div class="countdown-grid" role="timer" aria-live="off" aria-label="Countdown to the wedding">
+                    <div><strong id="countdownDays">000</strong><span>Days</span></div>
+                    <div><strong id="countdownHours">00</strong><span>Hours</span></div>
+                    <div><strong id="countdownMinutes">00</strong><span>Minutes</span></div>
+                    <div><strong id="countdownSeconds">00</strong><span>Seconds</span></div>
+                </div>
+                <p class="countdown__date">9 · 06 · 2027</p>
+            </div>
+        </section>
+
+        <section class="section wedding-day" id="the-day" aria-labelledby="day-title">
+            <div class="day-schedule reveal" aria-label="Wedding day schedule">
+                <div class="section-heading">
+                    <p class="eyebrow">Join us in Gloucestershire</p>
+                    <h2 id="day-title">Order of the Day</h2>
+                    <p>Our ceremony at St Michael &amp; All Angels Church is followed by the reception and evening celebrations at Eastington Park. The church is approximately a 10-minute walk from the venue.</p>
+                </div>
+                <ol class="timeline">
+                    <li><time datetime="12:15">12:15pm</time><div><h4>Guest arrival</h4><p>Please arrive at St Michael &amp; All Angels Church. If driving, park at Eastington Park first and allow time to walk to the church.</p></div></li>
+                    <li><time datetime="12:30">12:30pm</time><div><h4>The ceremony</h4><p>Join us as we exchange our vows.</p></div></li>
+                    <li><time datetime="14:00">2:00pm</time><div><h4>Drinks reception</h4><p>Make your way to the venue for canapés &amp; drinks.</p></div></li>
+                    <li><time datetime="16:15">4:15pm</time><div><h4>Wedding Breakfast &amp; speeches</h4><p>Take your seats for our wedding breakfast and speeches.</p></div></li>
+                    <li><time datetime="18:45">6:45pm</time><div><h4>Cake cutting</h4><p>Something sweet to start the evening.</p></div></li>
+                    <li><time datetime="19:15">7:15pm</time><div><h4>First dance</h4><p>Then join us on the dance floor.</p></div></li>
+                    <li><time datetime="21:00">9:00pm</time><div><h4>Evening food</h4><p>Time to refuel before more dancing.</p></div></li>
+                    <li><time datetime="2027-06-10T00:00:00+01:00">Midnight</time><div><h4>DJ finishes</h4><p>Continue the celebrations in the bar and adjoining rooms.</p></div></li>
+                    <li><time datetime="2027-06-10T01:00:00+01:00">1:00am</time><div><h4>Carriages</h4><p>A fond farewell after a wonderful day together.</p></div></li>
+                </ol>
+            </div>
+
+        </section>
+
+        <section class="section accommodation" id="accommodation" aria-labelledby="accommodation-title" data-stay-guide="night-before-links-2027">
+            <div class="section-heading">
+                <p class="eyebrow">Arrive, settle in, celebrate</p>
+                <h2 id="accommodation-title">Places to Stay</h2>
+                <p>Joining us the night before? Start here for Tuesday 8 June 2027.</p>
+            </div>
+            <div class="stay-planning" aria-label="Accommodation for each night">
+                <article><p class="eyebrow">Tuesday 8 June</p><h3>The night before</h3><p>Please arrange your own stay for the night before the wedding. Airbnb and the hotels below are useful starting points for <strong>8–9 June</strong>. Adjust your dates on the booking site for a longer stay.</p></article>
+                <article><p class="eyebrow">Wednesday 9 June</p><h3>The wedding night</h3><p>We’re allocating Eastington Park’s rooms to family and friends ourselves and will contact guests individually about their room arrangements. Please <a href="#faq-contact">check with us</a> if you’re unsure before booking elsewhere for the wedding night.</p></article>
+            </div>
+            <div class="stay-browser">
+                <div class="stay-map-panel">
+                    <div class="stay-map-heading"><p class="eyebrow">Explore the area</p><h3 id="stayMapHeading">Eastington &amp; nearby stays</h3><p id="stayMapStatus" role="status" aria-live="polite">Explore the map or choose a place from the list.</p></div>
+                    <iframe id="stayMap" title="Interactive map of accommodation near Eastington Park" src="https://www.google.com/maps?q=accommodation+near+Eastington+Park+Gloucestershire&amp;z=12&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                    <div class="stay-map-footer"><button type="button" class="text-link" id="showAllStays">Explore nearby stays</button><a id="openStayMap" class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=accommodation+near+Eastington+Park+Gloucestershire" target="_blank" rel="noopener">Open larger map</a></div>
+                    <div class="stay-booking-tip"><h4>A little booking advice</h4><p>Start with the hotel’s own website. If a comparison site shows no rooms, it’s worth checking directly with the hotel as well.</p><p>If you’re moving to Eastington Park on Wednesday, check your Tuesday accommodation’s checkout time and allow time to get ready and travel to the church for <strong>12:15pm</strong>.</p></div>
+                </div>
+                <div class="stay-list-panel">
+                    <div class="stay-search" id="staySearch" aria-labelledby="staySearchTitle">
+                        <h3 id="staySearchTitle">Find your night-before stay</h3>
+                        <a class="button button--dark" data-stay-booking="Eastington, Stonehouse, Gloucestershire" href="https://www.booking.com/searchresults.html?ss=Eastington%2C%20Stonehouse%2C%20Gloucestershire&amp;checkin=2027-06-08&amp;checkout=2027-06-09&amp;group_adults=2&amp;group_children=0&amp;no_rooms=1" target="_blank" rel="noopener">Explore stays on Booking.com</a>
+                        <p class="stay-search-note">Adjust your dates, guests and rooms on Booking.com.</p>
+                    </div>
+                    <div class="stay-cards">
+                        <article class="stay-card stay-card--text stay-card--featured">
+                            <div class="stay-card-copy"><p class="stay-category">Start here · Eastington &amp; nearby villages</p><h3>Airbnb &amp; village stays</h3><p>A useful option for couples, families or friends sharing. Look around Eastington and widen the map to Whitminster, Standish and Stonehouse for more choice. Check that the property accepts a one-night stay.</p><div class="stay-card-actions"><a class="button button--dark" data-stay-airbnb="search" href="https://www.airbnb.co.uk/s/homes?query=Eastington%2C%20Stonehouse%2C%20Gloucestershire%2C%20United%20Kingdom&amp;checkin=2027-06-08&amp;checkout=2027-06-09&amp;adults=2" target="_blank" rel="noopener">Explore Airbnb stays</a><button type="button" class="text-link" data-stay-map="Eastington, Stonehouse, Gloucestershire" data-stay-name="Eastington village & nearby stays" aria-controls="stayMap">Explore the village on the map</button></div>
+                            </div>
+                        </article>
+                        <div class="stay-group-heading"><h3>Hotels &amp; inns nearby</h3><p>Check directly with the hotel for your dates.</p></div>
+                        <article class="stay-card">
+                            <img src="assets/stays/stonehouse-court.jpg" alt="Stonehouse Court Hotel" loading="lazy" width="600" height="450">
+                            <div class="stay-card-copy"><p class="stay-category">Country-house stay · Stonehouse</p><h3>Stonehouse Court Hotel</h3><p>A nearby country-house hotel with rooms in the main house, garden wing and Little Court. Its own booking system is a good place to check room choices for the night before.</p><div class="stay-card-actions"><a class="button button--dark" href="https://www.stonehousecourt.co.uk/" target="_blank" rel="noopener">Check the hotel website</a><button type="button" class="text-link" data-stay-map="Stonehouse Court Hotel, Bristol Road, Stonehouse GL10 3RA" data-stay-name="Stonehouse Court Hotel" aria-controls="stayMap">Show on map</button><a class="stay-official" href="tel:+441453794950">Call the hotel</a></div></div>
+                        </article>
+                        <article class="stay-card">
+                            <img src="assets/stays/stroud-hotel.jpg" alt="A guest room at The Stroud Hotel" loading="lazy" width="600" height="450">
+                            <div class="stay-card-copy"><p class="stay-category">Town-centre stay · Stroud</p><h3>The Stroud Hotel</h3><p>A hotel beside Stroud station, useful if you’re arriving by train. Check its own website for cosy rooms, family rooms and suites, then arrange transport to Eastington.</p><div class="stay-card-actions"><a class="button button--dark" href="https://thestroudcotswolds.co.uk/book-now/" target="_blank" rel="noopener">Check the hotel website</a><button type="button" class="text-link" data-stay-map="The Stroud Hotel, Station Road, Stroud GL5 3AP" data-stay-name="The Stroud Hotel" aria-controls="stayMap">Show on map</button><a class="stay-official" href="tel:+441453703366">Call the hotel</a></div></div>
+                        </article>
+                        <article class="stay-card">
+                            <img src="assets/stays/holiday-inn-express.jpg" alt="Holiday Inn Express Gloucester – South" loading="lazy" width="600" height="450">
+                            <div class="stay-card-copy"><p class="stay-category">Hotel stay · Gloucester South</p><h3>Holiday Inn Express Gloucester – South</h3><p>A hotel near M5 Junction 12, with breakfast and parking included. Allow for a drive or prebooked taxi to Eastington. Check dates and room types directly with IHG.</p><div class="stay-card-actions"><a class="button button--dark" href="https://www.ihg.com/holidayinnexpress/hotels/gb/en/gloucester/glcuk/hoteldetail" target="_blank" rel="noopener">Check directly with IHG</a><button type="button" class="text-link" data-stay-map="Holiday Inn Express Gloucester South, Waterwells Business Park, Quedgeley GL2 2AB" data-stay-name="Holiday Inn Express Gloucester – South" aria-controls="stayMap">Show on map</button></div></div>
+                        </article>
+                        <article class="stay-card stay-card--text"><div class="stay-card-copy"><p class="stay-category">Hotel stay · Stroud</p><h3>Premier Inn Stroud</h3><p>A straightforward overnight option with free parking. Book through Premier Inn’s own website. The hotel currently advises that all rooms are reached by stairs, so check with them first if step-free access is important.</p><div class="stay-card-actions"><a class="button button--dark" href="https://www.premierinn.com/gb/en/hotels/england/gloucestershire/stroud/stroud.html" target="_blank" rel="noopener">Check Premier Inn</a><button type="button" class="text-link" data-stay-map="Premier Inn Stroud hotel, Stratford Road, Stroud GL5 4AF" data-stay-name="Premier Inn Stroud" aria-controls="stayMap">Show on map</button></div></div></article>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section travel" id="travel" aria-labelledby="travel-title">
+            <div class="section-heading reveal"><p class="eyebrow">Getting here &amp; home</p><h2 id="travel-title">Travel</h2><p>Directions and transport for our day in Eastington, Gloucestershire.</p></div>
+            <div class="travel-guide reveal">
+                <article><h3>Venue</h3><div><p>Eastington Park is less than two minutes from Junction 13 of the M5, halfway between Bristol and Cheltenham.</p><p>Take the A419 towards Stroud. At the Starbucks and Shell petrol station roundabout, take the third exit, signposted Eastington.</p><p>The entrance is on your left shortly after crossing the canal, approximately 200 yards from the roundabout.</p><p><strong>Eastington Park</strong><br>Eastington<br>Gloucestershire<br>GL10 3RY</p><a class="text-link" href="https://www.google.com/maps/dir//Eastington+Park,+Spring+Hill+GL10+3RY/@51.7495998,-2.3136003,17z/data=!4m9!4m8!1m0!1m5!1m1!1s0x487109f746679a5d:0xbf145f5aa0e00283!2m2!1d-2.3114116!2d51.7495998!3e0" target="_blank" rel="noopener">Get directions on Google Maps</a></div></article>
+                <article><h3>Parking</h3><div><p><a class="text-link" href="#faq-parking">See FAQ for parking information</a>.</p></div></article>
+                <article><h3>The ceremony</h3><div><p><strong>St Michael &amp; All Angels Church, Eastington</strong></p><p>Please arrive at the church by <strong>12:15pm</strong> for our <strong>12:30pm ceremony</strong>. If you’re driving, park at Eastington Park first and allow time for the approximately 10-minute walk to the church. If the walk may be difficult, please let us know in your RSVP so we can discuss your needs. After the ceremony, we’ll return to Eastington Park for the drinks reception from 2pm.</p><a class="text-link" href="https://www.google.com/maps/dir/?api=1&amp;origin=Eastington+Park+Spring+Hill+GL10+3RY&amp;destination=St+Michael+and+All+Angels+Church+Eastington+Gloucestershire&amp;travelmode=walking" target="_blank" rel="noopener">Walking directions from the venue to the church</a></div></article>
+                <article><h3>By train</h3><div><p><strong>Stonehouse is the closest station</strong>, around two miles from Eastington Park. Direct trains from London Paddington take around 95 minutes. Please check the timetable for your travel date and prebook a taxi for the last part of your journey.</p><div class="travel-links"><a class="text-link" href="https://www.thetrainline.com/stations/stonehouse" target="_blank" rel="noopener">Plan your journey with Trainline</a><a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Stonehouse+railway+station+Gloucestershire" target="_blank" rel="noopener">Stonehouse station on Google Maps</a></div></div></article>
+                <article><h3>Flying in</h3><div><p><strong>Bristol is the closest airport.</strong> London Heathrow is another option for international arrivals. Please allow time for your onward journey to Gloucestershire and arrange a hire car, rail connection or transfer.</p><div class="travel-links"><a class="text-link" href="https://www.bristolairport.co.uk/to-and-from-the-airport/" target="_blank" rel="noopener">Bristol Airport travel</a><a class="text-link" href="https://www.heathrow.com/transport-and-directions" target="_blank" rel="noopener">Heathrow travel</a></div></div></article>
+                <article id="taxis"><h3>Taxis &amp; rides</h3><div><p>Please arrange your pickup in advance for our 1am carriages. Confirm availability and your collection time directly with your chosen provider.</p><details class="taxi-disclosure" id="taxi-options"><summary>View taxi options</summary><div class="taxi-options">
+                    <div><h4>A&amp;A Taxis</h4><a href="tel:+441453767777">01453 767 777</a><p>Late-night journeys by prior arrangement. Book by phone or through their website, rather than email.</p><a href="https://www.aandataxis.co.uk/" target="_blank" rel="noopener">A&amp;A website</a></div>
+                    <div><h4>Stroud Taxi</h4><a href="tel:+441453750211">01453 750 211</a><p>Local and station journeys. Arrange late-night pickups in advance with the operator.</p><a href="https://www.stroudtaxi.co.uk/" target="_blank" rel="noopener">Stroud Taxi website</a></div>
+                    <div><h4>Uber</h4><p>Check the app for ride options in Eastington. Driver availability can vary, particularly late at night; please have your journey home arranged.</p><a href="https://www.uber.com/global/en/r/cities/eastington-eng-gb/" target="_blank" rel="noopener">Check Uber</a></div>
+                </div></details></div></article>
+                <article><h3>Getting home</h3><div><p>Carriages are at <strong>1am</strong>. If you’re staying elsewhere, please prebook a taxi or arrange your journey home in advance.</p><a class="text-link" href="#accommodation">Find somewhere to stay</a></div></article>
+            </div>
+        </section>
+
+        <section class="section questions" id="questions" aria-labelledby="questions-title">
+            <div class="section-heading reveal"><p class="eyebrow">Everything you need to know</p><h2 id="questions-title">FAQ</h2><p>A few helpful answers as you get ready to celebrate with us.</p></div>
+            <div class="faq-list reveal">
+                <div class="faq-group" aria-labelledby="faq-invitation"><h3 id="faq-invitation">Your invitation &amp; RSVP</h3>
+                    <details><summary>When should I RSVP by?</summary><p>Please reply by <strong>28 February 2027</strong>. If we haven’t received your response by then, we’ll assume you’re unable to attend and will confirm our final numbers with suppliers.</p><p>Please use the <a href="#rsvp">RSVP section</a> to confirm attendance and tell us about any dietary requirements or allergies. We can’t wait to celebrate with you! The household form is currently a preview using sample invitations.</p></details>
+                    <details><summary>Can I change my RSVP or meal choices after submitting them?</summary><p>Use your private amendment link to update your attendance, meal choices and other details through 28 February 2027 (UK time). RSVPs and amendment links close at the end of that day. After the deadline, please contact Nick or Belinda directly about any changes. If you can no longer attend, please let us know as soon as possible so we can update our arrangements.</p></details>
+                    <details><summary>Can I respond for my partner or family?</summary><p>Yes — Any guest named on the invitation can RSVP on behalf of everyone listed. Please confirm each guest's attendance and for those attending, select their starter, main meal and drink preference, along with any individual dietary requirements. Only one contact email is required per invitation, and each guest can also submit an optional song choice.</p></details>
+                    <details><summary>Can I bring a plus-one?</summary><p>Due to limited space, we’re unable to accommodate plus-ones unless specified on your invitation. We hope you understand and will still join us to celebrate.</p></details>
+                    <details><summary>What should I do if I’m unable to attend?</summary><p>We’d love to celebrate with you, but understand that it may not be possible for everyone. Please let us know as soon as possible so that we can plan accordingly. You can decline in your RSVP or <a href="#faq-contact">get in touch with us</a>.</p></details>
+                </div>
+                <div class="faq-group" aria-labelledby="faq-day"><h3 id="faq-day">Getting ready for the day</h3>
+                    <details><summary>What time should I arrive?</summary><p>Please arrive at <strong>St Michael &amp; All Angels Church at 12:15pm</strong> and be seated by <strong>12:30pm at the latest</strong>, so our ceremony can start on time. If driving, park at Eastington Park first and allow time for the walk to the church.</p><p>See our <a href="#the-day">order of the day</a> for the rest of the celebrations.</p></details>
+                    <details><summary>Can I arrive at the church before midday?</summary><p>Yes, you’re welcome to arrive at St Michael &amp; All Angels Church up to an hour before the ceremony. If driving, please park at Eastington Park and allow time for the approximately 10-minute walk to the church.</p></details>
+                    <details id="faq-parking"><summary>Where should I park?</summary><p>Please <strong>park at Eastington Park and leave your car there for the celebrations</strong>. Eastington Park is approximately a 10-minute walk from the church, so please leave enough time to arrive and be seated.</p><p>If you have mobility or access needs, please <a href="#faq-contact">speak to us beforehand</a> so we can discuss the arrangements with you.</p></details>
+                    <details><summary>Is there a dress code or colour theme?</summary><p>There’s no set colour theme, but for a little inspiration, think <strong>elegant summer garden party</strong>. We’d love you to dress up and wear something that makes you feel comfortable and confident — a summer dress, a suit or something in between.</p><p>Please avoid <strong>jeans, sportswear, white and ivory</strong>. We look forward to seeing you all looking fabulous!</p></details>
+                    <details><summary>Is the venue wheelchair accessible?</summary><p>Eastington Park’s communal areas are on the ground floor. Please <a href="#faq-contact">get in touch</a> about your individual requirements so we can discuss access at the venue and church, and travel between the two.</p></details>
+                </div>
+                <div class="faq-group" aria-labelledby="faq-celebrations"><h3 id="faq-celebrations">Photos &amp; celebrations</h3>
+                    <details><summary>Can I take photos during the ceremony?</summary><p>We’ve chosen to have an <strong>unplugged ceremony</strong> so everyone can be fully present for this special moment. Please put phones and cameras away during the ceremony.</p><p>Our professional photographer and content creator will capture the moments for us, and we’d hate for anyone to accidentally obstruct their view. We’ll be delighted to share the photos afterwards. Once the ceremony is over, please snap away and enjoy capturing the celebrations!</p></details>
+                    <details><summary>Can I share photos on social media?</summary><p>We’d love you to share the celebrations! Please wait to post any photos of the bride and groom until we’ve shared our first wedding photos ourselves. Thank you for understanding.</p></details>
+                    <details><summary>What time does the wedding end?</summary><p>Our DJ finishes at <strong>midnight</strong>, but we’ll continue celebrating in the bar and adjoining rooms until carriages at <strong>1am</strong>. There may even be a little karaoke for those who fancy taking to the mic!</p></details>
+                </div>
+                <div class="faq-group" aria-labelledby="faq-planning"><h3 id="faq-planning">A little more planning</h3>
+                    <details><summary>Where can I stay?</summary><p>For <strong>Tuesday 8 June, the night before the wedding</strong>, see our <a href="#accommodation">Places to Stay</a> guide for Airbnb, hotels and inns. /p></details>
+                    <details><summary>How do I tell you about allergies or dietary requirements?</summary><p>When completing the RSVP section, please include any allergies or dietary requirements in the notes field within each guest’s individual information. If there’s anything you’d like to discuss, please contact us directly.</a> so we can speak with you and our suppliers.</p></details>
+                    <details><summary>Can I suggest a song?</summary><p>Absolutely! Add a song title and artist to your RSVP. Help us curate a playlist that will get you on the dance floor.</p></details>
+                    <details><summary>Should I arrange a taxi in advance?</summary><p>Yes — please arrange your journey home in advance and confirm your collection time directly with your provider. Our <a href="#taxi-options">taxi options</a> include A&amp;A Taxis, Stroud Taxi and Uber.</p></details>
+                </div>
+                <aside class="faq-contact" id="faq-contact" aria-labelledby="faq-contact-title"><p class="eyebrow">We’re here to help</p><h3 id="faq-contact-title">Still have a question?</h3><p>If you have any questions that we haven’t answered on our wedding website, please don’t hesitate to get in touch with either of us. We’re more than happy to help and want to make sure you have everything you need to enjoy our special day with us!</p><div class="faq-contact-links"><div class="contact-person"><h4>Nick</h4><a href="mailto:n.graham.space@gmail.com"><span>Email Nick</span><strong>n.graham.space@gmail.com</strong></a><a href="tel:+447542551093"><span>Call Nick</span><strong>+44 7542 551093</strong></a></div><div class="contact-person"><h4>Belinda</h4><a href="mailto:belindalake63@gmail.com"><span>Email Belinda</span><strong>belindalake63@gmail.com</strong></a><a href="tel:+447552422699"><span>Call Belinda</span><strong>+44 7552 422699</strong></a></div></div></aside>
+            </div>
+        </section>
+
+        <section class="section rsvp" id="rsvp" aria-labelledby="rsvp-title">
+            <div class="rsvp-layout">
+                <div class="rsvp-intro reveal">
+                    <div class="rsvp-intro__copy">
+                        <p class="eyebrow">We hope you can join us</p>
+                        <h2 id="rsvp-title">Kindly Respond</h2>
+                        <p>Reply for yourself, or for everyone sharing your invitation, with individual attendance and meal choices. Try the preview below.</p>
+                        <p class="rsvp-deadline">Please respond by <strong><time datetime="2027-02-28">28 February 2027</time></strong></p>
+                    </div>
+                    <figure class="rsvp-intro__image">
+                        <img src="assets/Photographer/Belinda%20%26%20Nick%20-%20The%20Kensington%20Photographer%20%28web-size%29/Belinda%20_26%20Nick-109.jpg" alt="Nick and Belinda raising their drinks together" loading="lazy">
+                        <figcaption>Engagement portraits</figcaption>
+                    </figure>
+                </div>
+
+                <form class="rsvp-form reveal household-rsvp" id="rsvpForm">
+                    <div class="rsvp-trial-note"><strong>Try our household RSVP</strong><p>This is a preview using sample invitations. No responses will be emailed or saved as real RSVPs.</p></div>
+                    <ol class="rsvp-steps" aria-label="RSVP progress"><li aria-current="step">Find invitation</li><li>Your party</li><li>Review</li></ol>
+                    <fieldset class="rsvp-stage" id="lookupStage"><legend class="visually-hidden">Find your invitation</legend>
+                        <h3 class="rsvp-stage-title" tabindex="-1">One invitation, one reply</h3><p class="form-help">Reply for yourself, or for everyone sharing your invitation.</p>
+                        <div class="form-field"><label for="invitationName">Your name</label><input id="invitationName" type="text" autocomplete="name" required maxlength="120" aria-describedby="invitationNameHelp"></div>
+                        <p class="form-help" id="invitationNameHelp">Enter your full name, first name or surname. Unique first names or surnames need confirmation. For this preview, try <strong>Alex Example</strong> for a couple or <strong>Taylor Example</strong> for a family.</p>
+                        <div class="trial-shortcuts"><button type="button" data-demo-name="Alex Example">Try a couple</button><button type="button" data-demo-name="Taylor Example">Try a family</button><button type="button" data-demo-name="Morgan Sample">Try a solo RSVP</button></div>
+                        <button class="button button--dark form-submit" type="button" id="findInvitation">Find invitation</button>
+                    </fieldset>
+                    <fieldset class="rsvp-stage" id="partyStage" hidden disabled><legend class="visually-hidden">Your party and preferences</legend>
+                        <h3 class="rsvp-stage-title" id="partyTitle" tabindex="-1">Your invitation</h3><p class="form-help">Choose who can join us. Meal and dietary questions appear only for guests who accept.</p>
+                        <div class="party-bulk-actions"><button type="button" id="acceptParty">Everyone accepts</button><button type="button" id="declineParty">Everyone declines</button></div>
+                        <div id="partyGuests"></div>
+                        <div class="form-field"><label for="householdEmail">Contact email <span aria-hidden="true">*</span></label><input id="householdEmail" type="email" autocomplete="email" required maxlength="254"><p class="form-help">Just one email address for your invitation.</p></div>
+                        <fieldset class="attendance-details" id="householdExtras" hidden disabled><legend class="visually-hidden">Shared song suggestion</legend><div class="form-field"><label for="songRequest">Recommend a song <span>Optional</span></label><input id="songRequest" type="text" maxlength="200" placeholder="Song title and artist" aria-describedby="songDisclaimer"><p class="form-help" id="songDisclaimer">Help us curate a playlist that will get you on the dance floor*</p></div></fieldset>
+                        <div class="rsvp-action-row"><button type="button" class="text-link" id="changeInvitation">Change invitation</button><button type="button" class="button button--dark" id="reviewResponse">Review response</button></div>
+                    </fieldset>
+                    <section class="rsvp-stage" id="reviewStage" hidden aria-labelledby="reviewTitle"><h3 class="rsvp-stage-title" id="reviewTitle" tabindex="-1">Check your response</h3><div id="householdReview"></div><p class="form-help">Preview only: finishing this trial will not send an email or create a real RSVP.</p><div class="rsvp-action-row"><button type="button" class="text-link" id="editResponse">Edit response</button><button type="submit" class="button button--dark" id="finishTrial">Finish trial</button></div></section>
+                    <section id="completeStage" hidden aria-labelledby="completeTitle"><h3 class="rsvp-stage-title" id="completeTitle" tabindex="-1">Your trial is complete</h3><p>You’ve replied for your whole invitation in one go. No response has been sent or saved.</p><button type="button" class="button button--dark" id="restartTrial">Try another invitation</button></section>
+                    <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+                    <template id="guestMealTemplate"><div class="meal-select-field"><label data-label="starter">Starter <span aria-hidden="true">*</span></label><select data-guest-field="starter"><option value="">Choose your starter</option><option value="Winter squash soup" data-description="Crème fraîche and crisp sage">Winter squash soup</option><option value="Smoked salmon and prawn mousse" data-description="Baby gem lettuce and sourdough croûte">Smoked salmon and prawn mousse</option><option value="Warm Asian duck salad" data-description="Crisp noodles, plum and hoisin dressing">Warm Asian duck salad</option></select><p class="dish-description" data-description="starter">Three starters to choose from.</p></div><div class="meal-select-field"><label data-label="main">Main <span aria-hidden="true">*</span></label><select data-guest-field="main"><option value="">Choose your main</option><option value="Slow cooked blade of beef" data-description="Creamed potatoes, savoy cabbage, bacon, wild mushrooms and braising jus">Slow cooked blade of beef</option><option value="Pan roasted salmon fillet" data-description="Crushed new potatoes, fine green beans, lemon and chive cream sauce">Pan roasted salmon fillet</option><option value="Chargrilled cauliflower steak" data-description="Parmesan cheese crumb, warm garlic butter beans and parsley oil">Chargrilled cauliflower steak</option></select><p class="dish-description" data-description="main">Three mains to choose from.</p></div><p class="dessert-note">A trio of desserts will be served. No selection needed.</p><fieldset class="menu-field"><legend>Wine preference <span>Optional</span></legend><p class="form-help">Select all that you enjoy.</p><div class="wine-options"><label><input type="checkbox" data-guest-field="wine" value="Red"><span>Red</span></label><label><input type="checkbox" data-guest-field="wine" value="White"><span>White</span></label><label><input type="checkbox" data-guest-field="wine" value="Rosé"><span>Rosé</span></label></div></fieldset><div class="form-field guest-diet"><label data-label="diet">Dietary or accessibility needs <span>Optional</span></label><textarea data-guest-field="diet" rows="2" maxlength="1500" placeholder="Allergies, dietary requirements or accessibility needs for this guest"></textarea></div></template>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-monogram">N <span>&amp;</span> B</div>
+        <p>Wednesday, 9 June 2027 · Eastington Park</p>
+        <button class="keepsake-link" type="button" id="openKeepsake">
+            <span>A little keepsake</span>
+            View our original Save the Date
+        </button>
+    </footer>
+
+    <dialog class="keepsake-dialog" id="keepsakeDialog" aria-labelledby="keepsakeTitle">
+        <div class="keepsake-dialog__panel">
+            <button class="dialog-close" type="button" id="closeKeepsake" aria-label="Close the save-the-date keepsake">×</button>
+            <p class="eyebrow">From the beginning</p>
+            <h2 id="keepsakeTitle">Our original Save the Date</h2>
+            <p class="keepsake-intro">A small keepsake from when we first shared the news.</p>
+            <button class="legacy-envelope" id="legacyEnvelope" type="button" aria-expanded="false">
+                <img id="legacyEnvelopeImage" src="assets/Black%20C5%20Straight%20fl.png" alt="Black save-the-date envelope">
+                <span id="legacyEnvelopePrompt">Click to open</span>
+            </button>
+            <div class="legacy-invite" id="legacyInvite" hidden>
+                <img src="assets/STDinvite2.png" alt="Nick and Belinda's original save-the-date invitation">
+            </div>
+        </div>
+    </dialog>
+
+    <noscript>
+        <div class="noscript-note">Please enable JavaScript to use the live countdown and submit the RSVP form without leaving this page.</div>
+    </noscript>
+    <script src="scripts/main.js?v=2.13"></script>
+    <script src="scripts/household-rsvp.js?v=2.14"></script>
+    <script src="scripts/accommodation.js?v=2.6"></script>
+</div>
+<script>
+(() => {
+    const entry = document.getElementById('invitationEntry');
+    const content = document.getElementById('weddingContent');
+    const card = document.getElementById('invitationCard');
+    const button = document.getElementById('openInvitation');
+    const status = document.getElementById('entryStatus');
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let opening = false;
+    let timer;
+
+    const finish = (focus = true) => {
+        window.clearTimeout(timer);
+        document.documentElement.classList.remove('invitation-pending');
+        entry.hidden = true;
+        entry.inert = true;
+        content.inert = false;
+        if (focus) {
+            const main = document.getElementById('main-content');
+            main.setAttribute('tabindex', '-1');
+            main.focus({ preventScroll: true });
+            window.scrollTo?.(0, 0);
+        }
+    };
+    const open = () => {
+        if (opening) return;
+        opening = true;
+        card.disabled = true;
+        button.disabled = true;
+        status.textContent = 'Opening your invitation…';
+        if (reducedMotion?.matches) { finish(); return; }
+        entry.classList.add('is-opening');
+        timer = window.setTimeout(() => {
+            entry.classList.add('is-leaving');
+            timer = window.setTimeout(finish, 350);
+        }, 1900);
+    };
+
+    // Section links and private RSVP amendment links keep their destination.
+    if (location.hash && location.hash !== '#home') { finish(false); return; }
+    entry.hidden = false;
+    content.inert = true;
+    document.documentElement.classList.add('invitation-pending');
+    card.addEventListener('click', open);
+    button.addEventListener('click', open);
+    window.addEventListener('hashchange', () => finish(false), { once: true });
+    reducedMotion?.addEventListener?.('change', event => {
+        if (event.matches && opening) finish();
+    });
+})();
+
+</script>
 </body>
 </html>

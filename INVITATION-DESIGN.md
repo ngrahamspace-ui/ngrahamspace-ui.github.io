@@ -1,6 +1,6 @@
 # Opening invitation design reference
 
-Reference saved 20 December 2026 for the next opening-page redesign.
+Reference saved 20 December 2026. The single-click entrance was implemented on 20 December 2026.
 
 ## Source and intended use
 
@@ -15,7 +15,7 @@ The original and rendered pages are retained locally, outside the public reposit
 
 Original supplied file: `C:/Users/NJ_Gr/Downloads/icm_fullxfull.939195278_665215i63ds0o4c4gso0.pdf`.
 
-This record establishes the reference and proposed interaction. Activation belongs to the future password-removal change. The current password entry remains in place.
+The entrance now uses optimised images from page 1, editable band text with the corrected date, a vellum-release and unfolding sequence, and a single-click reveal of the wedding page. The password entry and relock control have been removed. See `PREVIEW.md` for current build and preview commands. The sections below retain the visual reference and design rationale.
 
 ## What the three pages show
 

@@ -1,108 +1,82 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { webcrypto } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
-const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const password = readFileSync(0, 'utf8').trim();
-assert(password, 'Supply the preview password on stdin.');
-assert(!page.includes('id="main-content"'), 'Wedding markup must stay encrypted.');
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const page = read('index.html');
+const script = read('scripts/invitation.js');
+assert(page.includes(script), 'Rebuild index.html after changing the entrance');
+assert(page.includes(read('_preview/lock.html')), 'Rebuild after changing the card');
 assert(page.includes('noindex, nofollow, noarchive'));
-assert(!page.includes('Under maintenance'));
-const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
-const waitFor = async condition => {
-    for (let attempt = 0; attempt < 250; attempt++) {
-        if (condition()) return;
-        await new Promise(resolve => setTimeout(resolve, 20));
-    }
-    assert.fail('Unlock did not finish within five seconds');
-};
-const screen = async (reduced = false, crypto = webcrypto) => {
-    const dom = new JSDOM(page, { url: 'https://nickandbelinda.com/', runScripts: 'outside-only' });
+assert(!/ENCRYPTED_PREVIEW|PBKDF2|AES-GCM|lockPreview|unlockForm|id="password"/.test(page));
+
+function screen({ reduced = false, hash = '', javascript = true } = {}) {
+    const dom = new JSDOM(page, { url: 'https://nickandbelinda.com/' + hash, runScripts: 'outside-only' });
     const w = dom.window;
-    await new Promise(resolve => w.addEventListener('load', resolve));
-    Object.defineProperty(w, 'crypto', { value: crypto });
-    w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
-    w.matchMedia = () => ({ matches: reduced });
-    const rendered = [];
+    let motionChange;
+    w.matchMedia = () => ({ matches: reduced, addEventListener: (type, callback) => { motionChange = callback; } });
+    w.scrollTo = () => {};
+    const timers = new Map();
     const delays = [];
-    const nativeTimeout = w.setTimeout.bind(w);
-    w.setTimeout = (callback, delay) => { delays.push(delay); return nativeTimeout(callback, 0); };
-    w.document.open = () => {};
-    w.document.write = html => rendered.push(html);
-    w.document.close = () => {};
-    w.eval(script);
-    const get = id => w.document.getElementById(id);
-    const submit = () => get('unlockForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
-    return { dom, w, get, submit, rendered, delays };
-};
+    let id = 0;
+    w.setTimeout = (callback, delay) => { delays.push(delay); timers.set(++id, callback); return id; };
+    w.clearTimeout = id => timers.delete(id);
+    if (javascript) w.eval(script);
+    return { dom, w, d: w.document, get: id => w.document.getElementById(id), delays,
+        tick() { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(callback => callback()); },
+        reduce() { motionChange({ matches: true }); } };
+}
 
-const normal = await screen();
-const { get, submit, rendered, delays } = normal;
-assert.equal(get('password').type, 'password');
-assert(get('password').labels.length);
-assert.equal(get('unlockForm').method, 'post', 'Fallback must not put the password in a URL');
-for (const id of get('password').getAttribute('aria-describedby').split(' ')) assert(get(id));
-assert.equal(normal.w.document.querySelectorAll('.invitation-wing[aria-hidden="true"]').length, 2);
-get('showPassword').click();
-assert.equal(get('password').type, 'text');
-assert.equal(get('showPassword').getAttribute('aria-label'), 'Hide password');
-assert.equal(get('showPassword').getAttribute('aria-pressed'), 'true');
-get('showPassword').click();
-assert.equal(get('password').type, 'password');
+for (const action of ['openInvitation', 'invitationCard']) {
+    const s = screen();
+    assert(!s.get('invitationEntry').hidden);
+    assert(s.get('weddingContent').inert, 'Wedding controls must not be focusable behind the entrance');
+    assert(s.d.documentElement.classList.contains('invitation-pending'));
+    assert.equal(s.get(action).tagName, 'BUTTON', 'Entry must support native keyboard activation');
+    s.get(action).click();
+    s.get(action).click();
+    assert(s.get('openInvitation').disabled && s.get('invitationCard').disabled);
+    assert(s.get('invitationEntry').classList.contains('is-opening'));
+    assert.deepEqual(s.delays, [1900], 'Repeated clicks must start only one reveal');
+    s.tick(); s.tick();
+    assert.deepEqual(s.delays, [1900, 350]);
+    assert(s.get('invitationEntry').hidden);
+    assert(!s.get('weddingContent').inert);
+    assert.equal(s.d.activeElement.id, 'main-content');
+    assert(!s.d.documentElement.classList.contains('invitation-pending'));
+    assert(s.get('rsvp'), 'The full RSVP must remain in the destination');
+    s.dom.window.close();
+}
 
-get('password').value = 'wrong-password';
-submit(); submit();
-assert(get('unlockButton').disabled);
-assert(get('showPassword').disabled);
-assert(get('password').readOnly);
-assert.equal(get('unlockForm').getAttribute('aria-busy'), 'true');
-await waitFor(() => !get('unlockButton').disabled);
-assert.equal(rendered.length, 0);
-assert.equal(delays.length, 0, 'Wrong passwords must not unfold the invitation');
-assert.equal(get('password').getAttribute('aria-invalid'), 'true');
-assert(!get('password').readOnly);
-assert(!get('showPassword').disabled);
-assert.equal(normal.w.document.activeElement, get('password'));
-assert(get('invitation').classList.contains('is-mistaken'));
-
-get('password').value = '  ' + password + '  ';
-get('password').dispatchEvent(new normal.w.Event('input'));
-assert(!get('password').hasAttribute('aria-invalid'));
-assert(!get('invitation').classList.contains('is-mistaken'));
-assert.equal(get('message').textContent, '');
-submit(); submit();
-await waitFor(() => rendered.length === 1);
-assert(normal.w.document.body.classList.contains('is-opening'));
-assert.deepEqual(delays, [1100], 'Successful entry should have one brief reveal');
-assert(rendered[0].includes('id="main-content"'));
-assert(rendered[0].includes('id="lockPreview"'));
-assert(rendered[0].includes('location.reload()'));
-assert(rendered[0].includes('Wedding Breakfast &amp; speeches'));
-assert(!rendered[0].includes('data-slider'));
-assert(!rendered[0].includes('id="invitationCode"'));
-assert(rendered[0].includes('scripts/main.js?v=2.13'));
-assert(rendered[0].includes('scripts/household-rsvp.js?v=2.14'));
-normal.dom.window.close();
-
-const reduced = await screen(true);
-reduced.get('password').value = 'wrong-password';
-reduced.submit();
-await waitFor(() => !reduced.get('unlockButton').disabled);
-assert(!reduced.get('invitation').classList.contains('is-mistaken'));
-reduced.get('password').value = password;
-reduced.submit();
-await waitFor(() => reduced.rendered.length === 1);
-assert.equal(reduced.delays.length, 0, 'Reduced motion should open immediately');
-assert(!reduced.w.document.body.classList.contains('is-opening'));
+const reduced = screen({ reduced: true });
+reduced.get('openInvitation').click();
+assert(reduced.get('invitationEntry').hidden);
+assert.equal(reduced.delays.length, 0, 'Reduced motion must enter immediately');
 reduced.dom.window.close();
 
-const unsupported = await screen(false, {});
-unsupported.get('password').value = password;
-unsupported.submit();
-assert(unsupported.get('message').textContent.includes('HTTPS'));
-assert.equal(unsupported.rendered.length, 0);
-assert(!unsupported.get('unlockButton').disabled);
-assert(!unsupported.get('password').readOnly);
-unsupported.dom.window.close();
-console.log('PASS: invitation controls and labels; password visibility; wrong-password recovery; double-submit prevention; successful decryption with one reveal; reduced-motion immediate entry; unsupported-browser message; latest code-free RSVP and relock control preserved.');
+const changed = screen();
+changed.get('openInvitation').click(); changed.reduce(); changed.tick();
+assert(changed.get('invitationEntry').hidden, 'Motion preference changes should finish the reveal');
+changed.dom.window.close();
+
+for (const hash of ['#rsvp', '#rsvp-edit=example-private-link', '#accommodation']) {
+    const s = screen({ hash });
+    assert(s.get('invitationEntry').hidden);
+    assert(!s.get('weddingContent').inert);
+    assert.equal(s.w.location.hash, hash, 'Preserve deep links and private amendment links');
+    s.dom.window.close();
+}
+const noJS = screen({ javascript: false });
+assert(noJS.get('invitationEntry').hidden, 'Without JavaScript the site must be readable immediately');
+assert(!noJS.get('weddingContent').hasAttribute('inert'));
+assert(!noJS.d.documentElement.classList.contains('invitation-pending'));
+const ids = [...noJS.d.querySelectorAll('[id]')].map(element => element.id);
+assert.equal(ids.length, new Set(ids).size, 'No duplicate IDs');
+for (const element of noJS.d.querySelectorAll('[aria-controls], [aria-labelledby]')) {
+    for (const attribute of ['aria-controls', 'aria-labelledby']) {
+        for (const id of (element.getAttribute(attribute) || '').split(/\s+/).filter(Boolean)) assert(noJS.get(id), `Missing ARIA target: ${id}`);
+    }
+}
+for (const image of noJS.d.querySelectorAll('.invitation-entry img')) assert(existsSync(decodeURIComponent(image.getAttribute('src'))));
+noJS.dom.window.close();
+console.log('PASS: single-click card and button; duplicate activation; focus and inert state; reduced motion; deep links; no-JavaScript fallback; artwork and labels.');

@@ -2,6 +2,8 @@
   "name": "nick-and-belinda-wedding-site",
   "private": true,
   "scripts": {
+    "build:preview": "node scripts/lock-site.mjs",
+    "test:preview": "node scripts/lock-site.mjs && node scripts/check-preview.mjs",
     "dev:admin": "node scripts/admin-preview.mjs",
     "test": "node scripts/check-rsvp.mjs && node scripts/check-rsvp-report.mjs && node scripts/check-accommodation.mjs && node scripts/check-site.mjs && node scripts/check-admin.mjs",
     "test:admin": "node scripts/check-admin.mjs",
