@@ -9,8 +9,8 @@ The existing wedding website stays on GitHub Pages. Its `/admin/` page redirects
 
 ## Using the workspace
 
-- **Guests:** add or edit names, invitation type, attendance, food and notes. New guests in a confirmed party become available for RSVP after saving.
-- **RSVP parties:** drag names from the guest finder or another party onto their destination group. Select multiple names to drag them together. Search guests separately from destination parties. For touch or keyboard use, select names and choose **Move selected here**. Review estimated groups and mark each available for RSVP.
+- **Guests:** add or edit names, invitation type, attendance, food and notes. Choose **Solo (own RSVP)** when a new guest does not share an invitation. New guests in a confirmed invitation become available for RSVP after saving.
+- **RSVP groups & solos:** the Solo section lists people with individual RSVPs. Drag a guest from a group onto **Drop guests here for their own RSVP**, or select names and choose **Move selected to Solo**. Moving several people to Solo gives each their own invitation and preserves their saved details. Drag onto a group card or another solo guest to share an invitation. Search names using the Solo / All / Grouped filters. Review invitations before making them available for RSVP.
 - **Overview:** total invited, received replies, attending, declining, awaiting replies, day/evening totals and outstanding details.
 - **Food & drink:** starter, main and wine counts, children, missing choices and dietary/accessibility notes.
 - **Seating:** round tables show ten numbered seats. Drag a guest onto an empty seat, onto another guest to swap places, or onto the table centre for the next free place. Drag several selected guests to a table centre to seat them together. Drag seated guests back to the unseated list to remove their places. Touch and keyboard users can select names and use the table controls or click an empty seat for a single guest. Pending places appear amber; declining or evening-only guests cannot occupy day seats. Changes save automatically, and a table cannot exceed ten.
@@ -23,7 +23,9 @@ A hosting-verification guest is archived and excluded from invitation and attend
 
 ## RSVP privacy and updates
 
-Any exact active name in a confirmed party can locate that invitation. This returns only household names and invitation types. Name lookup is not strong identity verification. Duplicate names across parties are rejected. It never reveals saved dietary information, contact details or private notes.
+An exact active full name in a confirmed invitation can locate it. A first name or surname can also be used when it identifies exactly one active guest, including when the other part of a typed full name is misspelled. Conflicting first/surname matches are rejected. The guest must confirm **Is this you?** before a partial match opens an invitation. The server checks uniqueness and the invitation again at confirmation; the confirmation expires after ten minutes. Archived guests do not block a match. This is exact matching of name parts, rather than guessing similar spellings.
+
+Solo guests see their own attendance and meal form and submit only their own RSVP. Group invitations return only household names and invitation types. Name lookup is not strong identity verification. Duplicate full names across invitations are rejected. It never reveals saved dietary information, contact details or private notes.
 
 The whole household response is validated and committed together. A private amendment link appears after submission; guests should save it. Each successful amendment replaces the previous link. Changing a party's roster invalidates older links. Administrators can also update records directly. Conflicting saves are rejected rather than overwriting newer changes.
 

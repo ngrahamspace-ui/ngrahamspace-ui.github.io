@@ -1,4 +1,4 @@
-import {emptyState,mutate,normalise,roster,applyResponse} from '../../../scripts/wedding-model.mjs';
+import {emptyState,mutate,normalise,matchGuestName,roster,applyResponse} from '../../../scripts/wedding-model.mjs';
 const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(n=>n.toString(16).padStart(2,'0')).join('');
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const safeError=error=>error instanceof Error?error.message:'Unable to save. Please try again.';
@@ -45,16 +45,28 @@ export function createApplication({store,authenticate,origins,siteUrl,emailConfi
             }
             // Rate limits are persisted and shared across edge instances.
             const ip=request.headers.get('cf-connecting-ip')||request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
-            if(!await store.rateLimit(await hash(ip),action==='guest-lookup'?30:60))return respond({error:'Too many attempts. Please try again in an hour.'},429);
+            if(!await store.rateLimit(await hash(ip),['guest-lookup','guest-confirm'].includes(action)?30:60))return respond({error:'Too many attempts. Please try again in an hour.'},429);
             const snapshot=await store.load();
-            if(action==='guest-lookup'){
-                const name=normalise(body.name);if(!name||name.length>120)throw Error('Enter your full name.');
-                const matches=snapshot.state.guests.filter(g=>!g.archived&&normalise(g.name)===name);
+            if(action==='guest-lookup'||action==='guest-confirm'){
+                let challenge;
+                if(action==='guest-confirm'){
+                    if(typeof body.token!=='string'||body.token.length>150)throw Error('Find your invitation again to confirm your name.');
+                    challenge=await store.session(await hash(body.token));
+                    if(challenge?.kind!=='lookup'||challenge.consumed||new Date(challenge.expires).getTime()<Date.now())return respond({error:'That name confirmation has expired. Please find your invitation again.'},401);
+                }
+                const name=normalise(challenge?.query||body.name);if(!name||name.length>120)throw Error('Enter your full name, first name or surname.');
+                const {matches,partial}=matchGuestName(snapshot.state,name);
+                if(partial&&matches.length!==1)return respond({error:'Please try your full name. A first name or surname must identify just one guest. If your full name is not working, contact Nick or Belinda.'},404);
                 const ids=[...new Set(matches.map(g=>g.partyId))];
                 const party=ids.length===1?snapshot.state.parties.find(p=>p.id===ids[0]):null;
                 if(!party?.confirmed)return respond({error:'We could not find one confirmed invitation for that name. Please contact Nick or Belinda.'},404);
                 const guests=roster(snapshot.state,party.id);
+                if(challenge&&(matches[0]?.id!==challenge.guestId||party.id!==challenge.partyId||JSON.stringify(guests)!==JSON.stringify(challenge.roster)))return respond({error:'Your invitation has changed. Please find it again.'},409);
                 if(snapshot.state.guests.some(g=>!g.archived&&g.partyId===party.id&&g.attendance!=='pending'))return respond({error:'This invitation already has a response. Use your private amendment link, or contact Nick or Belinda to update it.'},409);
+                if(partial&&!challenge){
+                    const raw=token();await store.addSession({tokenHash:await hash(raw),partyId:party.id,roster:guests,guestId:matches[0].id,query:name,kind:'lookup',expires:new Date(Date.now()+10*60*1000).toISOString()});
+                    return respond({confirmationRequired:true,matchedName:matches[0].name,confirmationToken:raw});
+                }
                 const raw=token();await store.addSession({tokenHash:await hash(raw),partyId:party.id,roster:guests,kind:'initial',expires:new Date(Date.now()+30*60*1000).toISOString()});
                 return respond({title:party.name,guests,token:raw});
             }
@@ -62,6 +74,7 @@ export function createApplication({store,authenticate,origins,siteUrl,emailConfi
                 if(typeof body.token!=='string'||body.token.length>150)throw Error('Your RSVP link has expired. Please find your invitation again.');
                 const tokenHash=await hash(body.token);const session=await store.session(tokenHash);
                 if(!session||session.consumed||new Date(session.expires).getTime()<Date.now())return respond({error:'This RSVP link has expired or was replaced. Please use your latest amendment link, or contact us.'},401);
+                if(!['initial','manage'].includes(session.kind))return respond({error:'Confirm your name before opening your RSVP.'},403);
                 const party=snapshot.state.parties.find(p=>p.id===session.partyId);
                 const members=roster(snapshot.state,session.partyId);
                 if(!party?.confirmed||JSON.stringify(members)!==JSON.stringify(session.roster))return respond({error:'Your invitation has changed. Please contact Nick or Belinda for an updated invitation.'},409);

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {JSDOM} from 'jsdom';
-import {emptyState,mutate,statistics,STARTERS,MAINS,csv,applyResponse} from './wedding-model.mjs';
+import {emptyState,mutate,statistics,STARTERS,MAINS,csv,applyResponse,matchGuestName,roster} from './wedding-model.mjs';
 import {createApplication} from '../supabase/functions/_shared/application.mjs';
 import {createClient as createPublicClient} from './wedding-client.mjs';
 
@@ -46,6 +46,11 @@ assert.throws(()=>mutate(state,{type:'delete-party',id:'p'}),/Move all guests/);
 assert.throws(()=>mutate(state,{type:'delete-table',id:'table-1'}),/Remove guests/);
 const newcomers=mutate(emptyState(),{type:'save-guest',guest:{id:'n',name:'New Person',partyId:'__new__'}}).state;
 assert.equal(newcomers.parties.length,1);assert(newcomers.parties[0].confirmed);
+const soloState=mutate(state,{type:'make-solo',guestIds:['g0','g3']}).state;
+for(const id of ['g0','g3']){const before=state.guests.find(g=>g.id===id),after=soloState.guests.find(g=>g.id===id);assert.equal(roster(soloState,after.partyId).length,1);assert.deepEqual({...after,partyId:before.partyId},before,'Moving to Solo preserves attendance, meals, seating and notes');}
+assert.notEqual(soloState.guests[0].partyId,soloState.guests[3].partyId,'Moving several people to Solo gives each their own RSVP');
+assert.equal(mutate(soloState,{type:'make-solo',guestIds:['g0']}).state.parties.length,soloState.parties.length,'Already-solo guests keep their invitation');
+assert.throws(()=>mutate(state,{type:'make-solo',guestIds:['g0','g2']}),/active guests/);assert.throws(()=>mutate(state,{type:'make-solo',guestIds:['g0','g0']}),/Select guests/);assert.throws(()=>mutate(state,{type:'make-solo',guestIds:['missing']}),/active guests/);
 assert(csv([['=SUM(1,2)','+1','@x','-5','safe,quoted']]).includes("'=SUM"),'Spreadsheet formula injection must be escaped');
 
 function memoryStore(initial){let current={state:structuredClone(initial),revision:0};const sessions=new Map(),activity=[],emails=[];
@@ -80,10 +85,30 @@ const manageToken=new URL(saved.manageUrl).hash.split('=')[1];const manage=await
 const amended=await call('guest-submit',{token:manageToken,answers:answers.map(a=>({...a,attendance:'declined'})),email:'reply@example.invalid'});assert(amended.saved);assert.equal(statistics((await store.load()).state).accepted,0);assert.equal((await call('guest-manage',{token:manageToken})).status,401);
 loaded=await call('admin-load',{},true);const stale=await call('admin-mutate',{revision:0,change:{type:'save-party',party:fixture.parties[0]}},true);assert.equal(stale.status,409);
 const update=await call('admin-mutate',{revision:loaded.revision,change:{type:'save-guest',guest:{id:'added',name:'New Website Guest',partyId:'__new__'}}},true);assert.equal(update.status,200);assert.equal((await call('guest-lookup',{name:'New Website Guest'})).status,200,'New guests are immediately available to RSVP');
-const rename=await call('admin-mutate',{revision:update.revision,change:{type:'save-guest',guest:{...update.state.guests.find(g=>g.id==='added'),name:'Renamed Guest'}}},true);assert.equal(rename.status,200);assert.equal((await call('guest-lookup',{name:'New Website Guest'})).status,404);assert.equal((await call('guest-lookup',{name:'Renamed Guest'})).status,200);
+const rename=await call('admin-mutate',{revision:update.revision,change:{type:'save-guest',guest:{...update.state.guests.find(g=>g.id==='added'),name:'Renamed Guest'}}},true);assert.equal(rename.status,200);const previousName=await call('guest-lookup',{name:'New Website Guest'});assert(previousName.confirmationRequired);assert.equal(previousName.matchedName,'Renamed Guest');assert.equal((await call('guest-lookup',{name:'Renamed Guest'})).status,200);
 const duplicate=await call('admin-mutate',{revision:rename.revision,change:{type:'save-guest',guest:{id:'dupe',name:'Renamed Guest',partyId:'__new__'}}},true);assert.equal(duplicate.status,200);assert.equal((await call('guest-lookup',{name:'Renamed Guest'})).status,404,'Duplicate names across households must not choose an arbitrary party');
 const limits=createApplication({store:{...store,rateLimit:async()=>false},authenticate:async()=>null,origins:['https://wedding.example'],siteUrl:'https://wedding.example/'});
 assert.equal((await limits(new Request('https://service.example',{method:'POST',body:JSON.stringify({action:'guest-lookup',name:'x'})}))).status,429);
+
+// A partial match reveals one name; only confirmation opens the invitation.
+let matching=mutate(fixture,{type:'save-guest',guest:{id:'solo',name:'Morgan Sample',partyId:'__new__'}}).state;
+const matchStore=memoryStore(matching),matchApp=createApplication({store:matchStore,authenticate:async()=>({id:'owner'}),origins:['https://wedding.example'],siteUrl:'https://wedding.example/'});
+async function matchCall(action,data={}){const r=await matchApp(new Request('https://service.example/api',{method:'POST',body:JSON.stringify({action,...data})}));return {status:r.status,...await r.json()};}
+for(const name of ['Alex','Alex Exampel','Sample','Morgan Sampl']){const found=await matchCall('guest-lookup',{name});assert.equal(found.status,200);assert(found.confirmationRequired);assert(!found.guests&&!found.token&&!found.email,'Confirmation must not expose the invitation or saved contact details');assert(found.confirmationToken);}
+for(const name of ['Example','Alex Sample','Morgn Sampl']){const found=await matchCall('guest-lookup',{name});assert.equal(found.status,404);assert(!found.matchedName&&!found.guests,'Ambiguous and unknown names must not list candidates');}
+let pending=await matchCall('guest-lookup',{name:'Alex'});assert.equal((await matchCall('guest-submit',{token:pending.confirmationToken,answers:[],email:'a@example.test'})).status,403);assert.equal((await matchCall('guest-manage',{token:pending.confirmationToken})).status,403);
+const confirmed=await matchCall('guest-confirm',{token:pending.confirmationToken});assert.equal(confirmed.guests.length,2);assert(confirmed.token);
+let liveMatch=await matchStore.load();await matchCall('admin-mutate',{revision:liveMatch.revision,change:{type:'make-solo',guestIds:['day']}});
+assert.equal((await matchCall('guest-confirm',{token:pending.confirmationToken})).status,409,'A changed roster invalidates pending confirmation');
+assert.equal((await matchCall('guest-submit',{token:confirmed.token,answers,email:'old@example.test'})).status,409,'Old group replies cannot overwrite the split invitation');
+pending=await matchCall('guest-lookup',{name:'Alex'});const soloInvitation=await matchCall('guest-confirm',{token:pending.confirmationToken});assert.equal(soloInvitation.guests.length,1);
+const soloSaved=await matchCall('guest-submit',{token:soloInvitation.token,answers:[{id:'day',attendance:'declined'}],email:'solo@example.test'});assert(soloSaved.saved);assert.equal((await matchStore.load()).state.guests.find(g=>g.id==='evening').attendance,'pending','A solo RSVP cannot change the former group');
+assert.equal((await matchCall('guest-lookup',{name:'Alex'})).status,409,'Partial names cannot reveal saved responses');
+// Duplicate first names even within the same group, and first/surname collisions, remain ambiguous.
+matching=mutate(matching,{type:'save-guest',guest:{id:'duplicate-first',name:'Alex Other',partyId:'p'}}).state;assert.equal(matchGuestName(matching,'Alex').matches.length,2);
+const pendingMorgan=await matchCall('guest-lookup',{name:'Sample'});liveMatch=await matchStore.load();await matchCall('admin-mutate',{revision:liveMatch.revision,change:{type:'save-guest',guest:{id:'collision',name:'Sample Person',partyId:'__new__'}}});assert.equal((await matchCall('guest-confirm',{token:pendingMorgan.confirmationToken})).status,404,'Uniqueness is checked again at confirmation');
+liveMatch=await matchStore.load();const collision=liveMatch.state.guests.find(g=>g.id==='collision');await matchCall('admin-mutate',{revision:liveMatch.revision,change:{type:'save-guest',guest:{...collision,archived:true}}});pending=await matchCall('guest-lookup',{name:'Sample'});assert(pending.confirmationRequired,'Archived names do not block an active solo');assert.equal((await matchCall('guest-confirm',{token:pending.confirmationToken})).guests.length,1);
+const addSession=matchStore.addSession.bind(matchStore);matchStore.addSession=s=>addSession({...s,expires:'2000-01-01T00:00:00Z'});const expiredName=await matchCall('guest-lookup',{name:'Morgan'});assert.equal((await matchCall('guest-confirm',{token:expiredName.confirmationToken})).status,401);
 
 // Run the actual admin module in a DOM with the same service, including saves and filtering.
 const dom=new JSDOM(await readFile(new URL('../admin/index.html',import.meta.url),'utf8'),{url:'http://127.0.0.1/admin/',runScripts:'outside-only'});
@@ -107,7 +132,7 @@ assert.equal((await uiStore.load()).state.guests.find(g=>g.id==='day').seat,1);
 w.close();
 
 // Exercise the actual live household form, including an evening guest without meals.
-const guestStore=memoryStore(fixture);
+const guestStore=memoryStore(mutate(fixture,{type:'save-guest',guest:{id:'solo-ui',name:'Morgan Sample',partyId:'__new__'}}).state);
 const guestApp=createApplication({store:guestStore,authenticate:async()=>null,origins:['https://wedding.example'],siteUrl:'https://wedding.example/'});
 const guestDom=new JSDOM(await readFile(new URL('../_preview/index.html',import.meta.url),'utf8'),{url:'https://wedding.example/',runScripts:'outside-only'});
 const gw=guestDom.window;await new Promise(resolve=>gw.addEventListener('load',resolve));
@@ -121,6 +146,10 @@ liveCards[0].querySelector('[data-guest-field=starter]').value=STARTERS[1];liveC
 assert(liveCards[1].querySelector('[data-guest-field=main]').disabled,'Evening-only guests must not be asked for a main');
 gd.getElementById('householdEmail').value='guest@example.invalid';gd.getElementById('reviewResponse').click();assert(!gd.getElementById('reviewStage').hidden);assert(gd.getElementById('householdReview').textContent.includes('Evening invitation'));
 gd.getElementById('finishTrial').click();await waitFor(()=>!gd.getElementById('completeStage').hidden);assert(gd.querySelector('#completeStage a').href.includes('#rsvp-edit='));assert.equal(statistics((await guestStore.load()).state).accepted,2);
+gd.getElementById('restartTrial').click();gd.getElementById('invitationName').value='Morgan';gd.getElementById('findInvitation').click();await waitFor(()=>!gd.getElementById('nameConfirmation').hidden);assert.equal(gd.getElementById('matchedGuestName').textContent,'Morgan Sample');assert(gd.getElementById('partyStage').hidden);assert.equal(gd.querySelectorAll('.household-guest').length,0);
+gd.getElementById('rejectGuestName').click();assert(gd.getElementById('nameConfirmation').hidden);assert.equal(gd.activeElement.id,'invitationName');gd.getElementById('invitationName').value='Sample';gd.getElementById('findInvitation').click();await waitFor(()=>!gd.getElementById('nameConfirmation').hidden);gd.getElementById('confirmGuestName').click();await waitFor(()=>!gd.getElementById('partyStage').hidden);
+assert.equal(gd.querySelectorAll('.household-guest').length,1);assert(gd.querySelector('.party-bulk-actions').hidden);assert.equal(gd.getElementById('partyTitle').textContent,'Your RSVP');assert(gd.getElementById('reviewStage').querySelector('.form-help').textContent.includes('your details'));
+const soloCard=gd.querySelector('.household-guest'),soloAccept=soloCard.querySelector('input[type=radio]');soloAccept.checked=true;soloAccept.dispatchEvent(new gw.Event('change',{bubbles:true}));soloCard.querySelector('[data-guest-field=starter]').value=STARTERS[0];soloCard.querySelector('[data-guest-field=main]').value=MAINS[0];gd.getElementById('householdEmail').value='solo@example.test';gd.getElementById('reviewResponse').click();gd.getElementById('finishTrial').click();await waitFor(()=>!gd.getElementById('completeStage').hidden);assert.equal((await guestStore.load()).state.guests.find(g=>g.id==='solo-ui').attendance,'accepted');assert.equal(statistics((await guestStore.load()).state).accepted,3);
 guestDom.window.close();
 
 // SQLite-backed adapter survives a process restart; the HTTP server cannot serve private files.

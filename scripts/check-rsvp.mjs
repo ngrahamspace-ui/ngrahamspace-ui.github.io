@@ -48,6 +48,15 @@ for (const name of ['', '   ', 'Example', 'Alex', 'Alex Examples']) {
     click('findInvitation');
     assert(!d.getElementById('lookupStage').hidden, 'Incomplete or unmatched names must not open a household');
 }
+for (const [name, match, size] of [['Alex','Alex Example',2],['Alex Examples','Alex Example',2],['Sample','Morgan Sample',1],['Morgan','Morgan Sample',1]]) {
+    d.getElementById('invitationName').value=name;click('findInvitation');
+    assert(!d.getElementById('nameConfirmation').hidden);assert.equal(d.getElementById('matchedGuestName').textContent,match);assert(d.getElementById('partyStage').hidden,'Partial names need confirmation before opening an invitation');
+    click('confirmGuestName');assert(!d.getElementById('partyStage').hidden);assert.equal(cards().length,size);
+    if(size===1){assert(d.querySelector('.party-bulk-actions').hidden);assert.equal(d.getElementById('partyTitle').textContent,'Your RSVP');assert.equal(cards()[0].querySelector('.attendance-field legend').textContent,'Will you join us?');}
+    click('changeInvitation');
+}
+d.getElementById('invitationName').value='Morgan';click('findInvitation');click('rejectGuestName');assert(d.getElementById('nameConfirmation').hidden);assert.equal(d.activeElement.id,'invitationName');
+d.getElementById('invitationName').value='Morgan';click('findInvitation');d.getElementById('invitationName').value='Example';d.getElementById('invitationName').dispatchEvent(new w.Event('input',{bubbles:true}));assert(d.getElementById('nameConfirmation').hidden,'Editing a name cancels a pending match');click('confirmGuestName');assert(d.getElementById('partyStage').hidden);
 
 // All menu combinations in a mixed-attendance couple.
 for (let starterIndex = 1; starterIndex <= 3; starterIndex++) {
@@ -102,5 +111,5 @@ assert(!reviewText().includes('Song suggestion:'));
 assert.equal(requests, 0);
 assert.equal(d.querySelectorAll('#our-story img').length, 1);
 assert(html.includes('park at Eastington Park and leave your car there for the celebrations'));
-console.log('PASS: code-free full-name lookup for every sample household member; case/spacing tolerance; unmatched names blocked; all 9 meal combinations; couple/family mixed attendance; required validation; guest notes; shared email/song; review/edit/reset; no real submissions.');
+console.log('PASS: exact and unique first/surname lookup; explicit name confirmation, rejection and cancellation; individual solo RSVP; ambiguous names blocked; all 9 meal combinations; couple/family mixed attendance; validation; review/edit/reset; no real submissions.');
 dom.window.close();

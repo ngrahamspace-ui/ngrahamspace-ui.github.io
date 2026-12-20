@@ -4,6 +4,14 @@ export const WINES = ['Red', 'White', 'Rosé'];
 export const CAPACITY = 10;
 export const normalise = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-GB');
 export const activeGuests = state => state.guests.filter(g => !g.archived);
+export function matchGuestName(state, input) {
+    const name=normalise(input),guests=activeGuests(state);
+    const exact=guests.filter(g=>normalise(g.name)===name);
+    if(exact.length||!name)return {matches:exact,partial:false};
+    const parts=name.split(' '),first=parts[0],last=parts.at(-1);
+    const matches=guests.filter(g=>{const words=normalise(g.name).split(' ');return words[0]===first||words.at(-1)===last;});
+    return {matches,partial:true};
+}
 export const eligibleForSeat = g => !g.archived && g.event === 'day' && g.attendance !== 'declined';
 const fail = message => { throw new Error(message); };
 const clean = (value, length = 120) => String(value ?? '').trim().slice(0, length);
@@ -71,6 +79,18 @@ export function mutate(state, action) {
         if(!Array.isArray(action.guestIds)||!action.guestIds.length)fail('Select guests to move.');
         for(const id of action.guestIds){const g=next.guests.find(g=>g.id===id);if(!g)fail('Guest no longer exists.');g.partyId=action.partyId;}
         summary=`Moved ${action.guestIds.length} guest(s) into ${next.parties.find(p=>p.id===action.partyId).name}`;
+    } else if(action.type==='make-solo') {
+        const ids=action.guestIds;
+        if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)fail('Select guests to move to Solo.');
+        const guests=ids.map(id=>next.guests.find(g=>g.id===id));
+        if(guests.some(g=>!g||g.archived))fail('Choose active guests to move to Solo.');
+        for(const guest of guests){
+            if(activeGuests(next).filter(g=>g.partyId===guest.partyId).length===1)continue;
+            const previous=next.parties.find(p=>p.id===guest.partyId),id=crypto.randomUUID();
+            next.parties.push({id,name:guest.name,email:previous.email,side:previous.side,confirmed:previous.confirmed,inviteStatus:previous.inviteStatus,notes:'',song:previous.song||''});
+            guest.partyId=id;
+        }
+        summary=`Moved ${guests.length} guest(s) to individual RSVPs`;
     } else if(action.type==='delete-party') {
         if(next.guests.some(g=>g.partyId===action.id))fail('Move all guests out of this party first, including archived guests.');
         next.parties=next.parties.filter(p=>p.id!==action.id);summary='Removed an empty RSVP party';

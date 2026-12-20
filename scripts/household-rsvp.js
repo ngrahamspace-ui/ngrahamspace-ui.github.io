@@ -7,7 +7,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // before adding real guests; never publish a real guest list in browser code.
     const invitations = [
         { title: "Example couple", guests: ["Alex Example", "Jamie Example"] },
-        { title: "Example family", guests: ["Taylor Example", "Casey Example", "Rowan Example", "Ellis Example"] }
+        { title: "Example family", guests: ["Taylor Example", "Casey Example", "Rowan Example", "Ellis Example"] },
+        { title: "Morgan Sample", guests: ["Morgan Sample"] }
     ];
     const normalizeName = name => name.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-GB");
     const form = document.getElementById("rsvpForm");
@@ -30,6 +31,15 @@ document.addEventListener("DOMContentLoaded", () => {
         if (text !== undefined) node.textContent = text;
         return node;
     };
+    const nameInput = document.getElementById("invitationName");
+    const nameConfirmation = element("section", "rsvp-name-confirmation");
+    nameConfirmation.id = "nameConfirmation";
+    nameConfirmation.hidden = true;
+    nameConfirmation.setAttribute("aria-labelledby", "nameConfirmationTitle");
+    nameConfirmation.innerHTML = `<h4 id="nameConfirmationTitle" tabindex="-1">Is this you?</h4><p id="matchedGuestName"></p><p>Confirm your name to open your invitation.</p><div class="rsvp-action-row"><button type="button" class="button button--dark" id="confirmGuestName">Yes, that's me</button><button type="button" class="text-link" id="rejectGuestName">No, search again</button></div>`;
+    document.getElementById("findInvitation").after(nameConfirmation);
+    let pendingMatch = null, lookupVersion = 0;
+    const clearNameConfirmation = () => { pendingMatch = null; nameConfirmation.hidden = true; };
     const reportIssue = element("div", "rsvp-issue-help");
     reportIssue.hidden = true;
     const reportButton = element("button", "text-link", "Report a name issue");
@@ -157,6 +167,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
     const showStep = (step, focus = true) => {
+        clearNameConfirmation();
         currentStep = step;
         [lookup, party, review, complete].forEach((section, index) => {
             section.hidden = index !== step;
@@ -195,6 +206,14 @@ document.addEventListener("DOMContentLoaded", () => {
         extras.disabled = !anyAttending;
     };
     const renderGuests = () => {
+        const solo = invitation.guests.length === 1;
+        document.getElementById("partyTitle").textContent = solo ? "Your RSVP" : invitation.title;
+        party.querySelector("legend").textContent = solo ? "Your attendance and preferences" : "Your party and preferences";
+        party.querySelector(".form-help").textContent = solo ? "Please let us know if you can join us, and choose your meal if you accept." : "Choose who can join us. Meal and dietary questions appear only for guests who accept.";
+        party.querySelector(".party-bulk-actions").hidden = solo;
+        email.closest(".form-field").querySelector(".form-help").textContent = solo ? "Your email address for your RSVP." : "Just one email address for your invitation.";
+        document.querySelectorAll(".rsvp-steps li")[1].textContent = solo ? "Your RSVP" : "Your party";
+        if (live) review.querySelector(".form-help").textContent = solo ? "Please check your details before sending your RSVP." : "Please check the details for everyone before sending your RSVP.";
         guests.replaceChildren();
         cards = invitation.guests.map((name, index) => {
             const card = element("details", "household-guest");
@@ -206,7 +225,7 @@ document.addEventListener("DOMContentLoaded", () => {
             card.append(summary);
             const body = element("div", "household-guest-body");
             const attendance = element("fieldset", "attendance-field");
-            attendance.append(element("legend", "", `Will ${name} attend?`));
+            attendance.append(element("legend", "", solo ? "Will you join us?" : `Will ${name} attend?`));
             const options = element("div", "attendance-options");
             ["Joyfully accept", "Regretfully decline"].forEach(value => {
                 const label = element("label");
@@ -255,37 +274,66 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         cards.forEach(card => updateCard(card));
     };
+    const openInvitation = result => {
+        invitation = live ? { title: result.title, guests: result.guests.map(g => g.name), guestRecords: result.guests, token: result.token } : result;
+        email.value = ""; song.value = "";
+        renderGuests(); showStep(1);
+    };
+    const confirmMatch = (result, version) => {
+        pendingMatch = { result, version };
+        document.getElementById("matchedGuestName").textContent = result.matchedName;
+        document.getElementById("confirmGuestName").disabled = false;
+        nameConfirmation.hidden = false;
+        announce("");
+        document.getElementById("nameConfirmationTitle").focus();
+    };
     const findInvitation = async () => {
         if (!form.reportValidity()) return;
-        const name = normalizeName(document.getElementById("invitationName").value);
+        clearNameConfirmation();
+        const version = ++lookupVersion;
+        const name = normalizeName(nameInput.value);
         if (live) {
             const button = document.getElementById("findInvitation");
             button.disabled = true; announce("Finding your invitation…");
             try {
                 const result = await (await api).request("guest-lookup", { name });
-                invitation = { title: result.title, guests: result.guests.map(g => g.name), guestRecords: result.guests, token: result.token };
-                email.value = ""; song.value = "";
-                document.getElementById("partyTitle").textContent = result.title;
-                renderGuests(); showStep(1);
-            } catch (error) { lookupFailed(error.message); }
+                if (version !== lookupVersion) return;
+                if (result.confirmationRequired) confirmMatch(result, version);
+                else openInvitation(result);
+            } catch (error) { if (version === lookupVersion) lookupFailed(error.message); }
             finally { button.disabled = false; }
             return;
         }
         const matches = invitations.filter(item => item.guests.some(guest => normalizeName(guest) === name));
+        if (!matches.length && name) {
+            const words = name.split(" ");
+            const candidates = invitations.flatMap(item => item.guests.map(guest => ({ invitation:item, name:guest }))).filter(guest => {
+                const parts = normalizeName(guest.name).split(" ");
+                return parts[0] === words[0] || parts.at(-1) === words.at(-1);
+            });
+            if (candidates.length === 1) { confirmMatch({ matchedName:candidates[0].name, invitation:candidates[0].invitation }, version); return; }
+        }
         if (matches.length !== 1) {
             lookupFailed(matches.length > 1
                 ? "We found more than one invitation for that name. Please get in touch so we can help."
                 : "We couldn’t match that sample invitation. Try Alex Example or Taylor Example.");
             return;
         }
-        const [match] = matches;
-        invitation = match;
-        email.value = "";
-        song.value = "";
-        document.getElementById("partyTitle").textContent = match.title;
-        renderGuests();
-        showStep(1);
+        openInvitation(matches[0]);
     };
+    nameInput.addEventListener("input", () => { lookupVersion++; clearNameConfirmation(); announce(""); });
+    document.getElementById("rejectGuestName").addEventListener("click", () => { lookupVersion++; clearNameConfirmation(); announce("Try your full name, or contact Nick or Belinda if you need help."); nameInput.focus(); });
+    document.getElementById("confirmGuestName").addEventListener("click", async () => {
+        const pending = pendingMatch;
+        if (!pending) return;
+        const button = document.getElementById("confirmGuestName"), findButton = document.getElementById("findInvitation");
+        button.disabled = true; findButton.disabled = true;
+        try {
+            const result = live ? await (await api).request("guest-confirm", { token:pending.result.confirmationToken }) : pending.result.invitation;
+            if (pending.version === lookupVersion) openInvitation(result);
+        } catch (error) { if (pending.version === lookupVersion) { clearNameConfirmation(); lookupFailed(error.message); } }
+        finally { button.disabled = false; findButton.disabled = false; }
+    });
     const responses = () => cards.map((card, index) => {
         const attendance = selectedAttendance(card);
         const accepting = attendance === "Joyfully accept";
@@ -370,13 +418,14 @@ document.addEventListener("DOMContentLoaded", () => {
             finally { button.disabled = false; }
         }
     });
+    document.querySelector('label[for="invitationName"]').textContent = "Your name";
+    document.getElementById("invitationNameHelp").textContent = "Enter your full name, first name or surname. If a first name or surname matches just one guest, we'll ask you to confirm it's you.";
+    lookup.querySelector(".form-help").textContent = "Reply for yourself, or for everyone sharing your invitation.";
+    document.querySelector(".rsvp-intro__copy > p:not(.eyebrow):not(.rsvp-deadline)").textContent = "Reply for yourself, or for everyone sharing your invitation, with individual attendance and meal choices.";
     showStep(0, false);
     if (live) {
         document.querySelector(".rsvp-trial-note").hidden = true;
         document.querySelector(".trial-shortcuts").hidden = true;
-        document.getElementById("invitationNameHelp").textContent = "Enter your full name to find your invitation.";
-        lookup.querySelector(".form-help").textContent = "Reply for everyone in your party, with individual attendance and meal choices.";
-        document.querySelector(".rsvp-intro__copy > p:not(.eyebrow):not(.rsvp-deadline)").textContent = "One person can reply for your whole party, with individual attendance and meal choices.";
         document.getElementById("reviewStage").querySelector(".form-help").textContent = "Please check the details for everyone before sending your RSVP.";
         document.getElementById("finishTrial").textContent = "Send RSVP";
         document.getElementById("restartTrial").textContent = "Find another invitation";
