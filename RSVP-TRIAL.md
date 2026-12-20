@@ -1,5 +1,7 @@
 Household RSVP trial
 
+The guest form now also supports the private backend described in ADMIN-SETUP.md. It remains in sample-only mode until scripts/rsvp-config.js is configured. Run `npm run dev:admin` to try the connected local admin workspace and RSVP form without publishing guest data.
+
 The live preview currently uses sample invitations only:
 
 - Full name: Alex Example or Jamie Example (two guests)

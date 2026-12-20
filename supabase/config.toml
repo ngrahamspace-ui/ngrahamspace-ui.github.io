@@ -1,0 +1,5 @@
+project_id = "nick-and-belinda-wedding"
+
+[functions.wedding-api]
+# Guests are anonymous; the handler verifies admin JWTs and membership itself.
+verify_jwt = false

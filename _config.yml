@@ -1,5 +1,13 @@
 # Keep editable preview files and development helpers off GitHub Pages.
 exclude:
+  - .private
+  - outputs
+  - supabase
+  - ADMIN-SETUP.md
+  - INVITATION-DESIGN.md
+  - scripts/admin-preview.mjs
+  - scripts/check-admin.mjs
+  - scripts/prepare-guest-import.mjs
   - _preview
   - scripts/lock-site.mjs
   - scripts/check-preview.mjs

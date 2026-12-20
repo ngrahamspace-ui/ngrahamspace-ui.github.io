@@ -1,4 +1,8 @@
 document.addEventListener("DOMContentLoaded", () => {
+    const config = window.WEDDING_CONFIG || {};
+    const localBackend = config.previewApi && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const live = !!(localBackend || (config.supabaseUrl && config.publishableKey));
+    const api = live ? import("./wedding-client.mjs").then(module => module.createClient(config)) : null;
     // Sample invitations only. Replace this trial with private server-side lookup
     // before adding real guests; never publish a real guest list in browser code.
     const invitations = [
@@ -49,12 +53,15 @@ document.addEventListener("DOMContentLoaded", () => {
         meals.disabled = !accepting;
         const starter = card.querySelector('[data-guest-field="starter"]');
         const main = card.querySelector('[data-guest-field="main"]');
+        const evening = live && invitation.guestRecords?.[cards.indexOf(card)]?.event === "evening";
+        card.querySelectorAll(".meal-select-field, .menu-field, .dessert-note").forEach(item => { item.hidden = !!evening; });
         [starter, main].forEach(select => {
-            select.required = accepting;
+            select.required = accepting && !evening;
+            select.disabled = !!evening;
             const description = card.querySelector(`[data-description="${select.dataset.guestField}"]`);
             description.textContent = select.selectedOptions[0]?.dataset.description || `Choose a ${select.dataset.guestField === "starter" ? "starter" : "main"} to see the dish details.`;
         });
-        card.querySelector(".guest-response-status").textContent = accepting
+        card.querySelector(".guest-response-status").textContent = accepting && evening ? "Attending in the evening" : accepting
             ? (starter.value && main.value ? "Attending · Menu selected" : "Attending · Choose a menu")
             : attendance ? "Declining" : "Choose attendance";
         if (changedControl?.type === "radio" && accepting) card.open = true;
@@ -110,13 +117,35 @@ document.addEventListener("DOMContentLoaded", () => {
             card.append(body);
             card.addEventListener("change", event => updateCard(card, event.target));
             guests.append(card);
+            const saved = invitation.guestRecords?.[index];
+            if (saved?.attendance && saved.attendance !== "pending") {
+                const value = saved.attendance === "accepted" ? "Joyfully accept" : "Regretfully decline";
+                [...card.querySelectorAll('input[type="radio"]')].find(input => input.value === value).checked = true;
+                card.querySelector('[data-guest-field="starter"]').value = saved.starter || "";
+                card.querySelector('[data-guest-field="main"]').value = saved.main || "";
+                card.querySelector('[data-guest-field="diet"]').value = saved.needs || "";
+                card.querySelectorAll('[data-guest-field="wine"]').forEach(input => { input.checked = saved.wine?.includes(input.value) || false; });
+            }
             return card;
         });
         cards.forEach(card => updateCard(card));
     };
-    const findInvitation = () => {
+    const findInvitation = async () => {
         if (!form.reportValidity()) return;
         const name = normalizeName(document.getElementById("invitationName").value);
+        if (live) {
+            const button = document.getElementById("findInvitation");
+            button.disabled = true; announce("Finding your invitation…");
+            try {
+                const result = await (await api).request("guest-lookup", { name });
+                invitation = { title: result.title, guests: result.guests.map(g => g.name), guestRecords: result.guests, token: result.token };
+                email.value = ""; song.value = "";
+                document.getElementById("partyTitle").textContent = result.title;
+                renderGuests(); showStep(1);
+            } catch (error) { announce(error.message); }
+            finally { button.disabled = false; }
+            return;
+        }
         const matches = invitations.filter(item => item.guests.some(guest => normalizeName(guest) === name));
         if (matches.length !== 1) {
             announce(matches.length > 1
@@ -135,11 +164,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const responses = () => cards.map((card, index) => {
         const attendance = selectedAttendance(card);
         const accepting = attendance === "Joyfully accept";
+        const dining = accepting && (!live || invitation.guestRecords[index].event === "day");
         return {
             name: invitation.guests[index], attendance,
-            starter: accepting ? card.querySelector('[data-guest-field="starter"]').value : "",
-            main: accepting ? card.querySelector('[data-guest-field="main"]').value : "",
-            wine: accepting ? [...card.querySelectorAll('[data-guest-field="wine"]:checked')].map(control => control.value) : [],
+            id: invitation.guestRecords?.[index]?.id,
+            evening: live && invitation.guestRecords[index].event === "evening",
+            starter: dining ? card.querySelector('[data-guest-field="starter"]').value : "",
+            main: dining ? card.querySelector('[data-guest-field="main"]').value : "",
+            wine: dining ? [...card.querySelectorAll('[data-guest-field="wine"]:checked')].map(control => control.value) : [],
             diet: accepting ? card.querySelector('[data-guest-field="diet"]').value.trim() : ""
         };
     });
@@ -154,7 +186,8 @@ document.addEventListener("DOMContentLoaded", () => {
             const item = element("article", "guest-review");
             item.append(element("h4", "", guest.name), element("p", "", guest.attendance));
             if (guest.attendance === "Joyfully accept") {
-                item.append(element("p", "", `Starter: ${guest.starter}`), element("p", "", `Main: ${guest.main}`), element("p", "", `Wine: ${guest.wine.join(", ") || "None selected"}`));
+                if (guest.evening) item.append(element("p", "", "Evening invitation"));
+                else item.append(element("p", "", `Starter: ${guest.starter}`), element("p", "", `Main: ${guest.main}`), element("p", "", `Wine: ${guest.wine.join(", ") || "None selected"}`));
                 if (guest.diet) item.append(element("p", "", `Guest needs: ${guest.diet}`));
             }
             target.append(item);
@@ -190,11 +223,51 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("householdReview").replaceChildren();
         showStep(0);
     });
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
         if (currentStep === 0) findInvitation();
         else if (currentStep === 1) reviewResponse();
-        else if (currentStep === 2) showStep(3);
+        else if (currentStep === 2 && !live) showStep(3);
+        else if (currentStep === 2 && live) {
+            const button = document.getElementById("finishTrial");
+            if (button.disabled) return;
+            button.disabled = true; announce("Saving your response…");
+            try {
+                const answers = responses().map(g => ({ id:g.id, attendance:g.attendance === "Joyfully accept" ? "accepted" : "declined", starter:g.starter, main:g.main, wine:g.wine, needs:g.diet }));
+                const result = await (await api).request("guest-submit", { token:invitation.token, answers, email:email.value.trim(), song:song.value.trim() });
+                document.getElementById("completeTitle").textContent = "Thank you for your RSVP";
+                const text = document.getElementById("completeStage").querySelector("p");
+                text.textContent = result.emailConfigured ? "Your reply has been saved. Keep this private link to make changes. A confirmation email has been queued." : "Your reply has been saved. Keep this private link if you need to make changes:";
+                const link = element("a", "", "Your private amendment link");
+                link.href = result.manageUrl; link.style.display = "block";
+                text.append(link); showStep(3);
+            } catch (error) { announce(error.message); }
+            finally { button.disabled = false; }
+        }
     });
     showStep(0, false);
+    if (live) {
+        document.querySelector(".rsvp-trial-note").hidden = true;
+        document.querySelector(".trial-shortcuts").hidden = true;
+        document.getElementById("invitationNameHelp").textContent = "Enter your full name exactly as it appears on your invitation.";
+        document.querySelector(".rsvp-intro__copy > p:not(.eyebrow):not(.rsvp-deadline)").textContent = "One person can reply for everyone named on your invitation, with individual attendance and meal choices.";
+        document.getElementById("reviewStage").querySelector(".form-help").textContent = "Please check the details for everyone before sending your RSVP.";
+        document.getElementById("finishTrial").textContent = "Send RSVP";
+        document.getElementById("restartTrial").textContent = "Find another invitation";
+        document.querySelectorAll("details p").forEach(p => { if(p.textContent.includes("The household form is currently a preview using sample invitations."))p.innerHTML = p.innerHTML.replace("The household form is currently a preview using sample invitations.", ""); });
+        const match = location.hash.match(/^#rsvp-edit=([a-zA-Z0-9-]+)$/);
+        if (match) {
+            history.replaceState(null, "", location.pathname + location.search + "#rsvp");
+            (async () => {
+                try {
+                    announce("Opening your saved RSVP…");
+                    const result = await (await api).request("guest-manage", { token:match[1] });
+                    invitation = { title:result.title, guests:result.guests.map(g => g.name), guestRecords:result.guests, token:result.token };
+                    email.value = result.email; song.value = result.song;
+                    document.getElementById("partyTitle").textContent = result.title;
+                    renderGuests(); showStep(1); document.getElementById("rsvp").scrollIntoView({ block:"start" });
+                } catch (error) { announce(error.message); }
+            })();
+        }
+    }
 });

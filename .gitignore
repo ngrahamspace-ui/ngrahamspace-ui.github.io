@@ -1,1 +1,8 @@
 node_modules/
+outputs/
+.private/
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
