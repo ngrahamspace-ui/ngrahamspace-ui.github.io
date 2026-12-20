@@ -171,3 +171,31 @@ async function httpCall(action,data={}){const res=await fetch(`http://127.0.0.1:
 try{await start();let data=await httpCall('admin-load');data=await httpCall('admin-mutate',{revision:data.revision,change:{type:'save-guest',guest:{id:'persist',name:'Persists Across Restarts',partyId:'__new__'}}});assert.equal(data.state.guests.length,1);await stop();await start();assert.equal((await httpCall('admin-load')).state.guests[0].name,'Persists Across Restarts');for(const filename of ['/.private/guest-import.json','/outputs/guest-list-20261220/build.mjs','/supabase/migrations/202612200001_wedding_admin.sql','/.git/config'])assert.equal((await fetch(`http://127.0.0.1:${port}${filename}`)).status,404);}
 finally{await stop();}
 console.log('PASS: ten-seat capacity and atomic moves; archive/decline handling; live add/rename/group lookup; duplicate-name protection; RSVP validation, amendment and replay handling; admin authorization and origin checks; stale-edit conflicts; email failure retention; CSV and HTML escaping; admin UI guest editing and seating; private-file blocking and SQLite restart persistence.');
+
+// The authoritative deadline applies to old links and forms opened before midnight.
+const {RSVP_CLOSES_AT,rsvpIsClosed}=await import('./wedding-model.mjs');
+assert.equal(rsvpIsClosed(RSVP_CLOSES_AT-1),false);assert.equal(rsvpIsClosed(RSVP_CLOSES_AT),true);
+let clock=RSVP_CLOSES_AT-1;
+const deadlineStore=memoryStore(fixture);
+const deadlineApp=createApplication({store:deadlineStore,authenticate:async()=>({id:'owner'}),origins:['https://wedding.example'],siteUrl:'https://wedding.example/',now:()=>clock});
+async function deadlineCall(action,data={}){const r=await deadlineApp(new Request('https://service.example/api',{method:'POST',body:JSON.stringify({action,...data})}));return {status:r.status,...await r.json()};}
+const beforeClose=await deadlineCall('guest-lookup',{name:'Alex Example'});assert.equal(beforeClose.status,200);
+const deadlineAnswers=[{id:'day',attendance:'accepted',starter:STARTERS[0],main:MAINS[0],wine:[],needs:''},{id:'evening',attendance:'declined',starter:'',main:'',wine:[],needs:''}];
+const deadlineReceipt=await deadlineCall('guest-submit',{token:beforeClose.token,answers:deadlineAnswers,email:'guest@example.test'});assert.equal(deadlineReceipt.status,200);
+const deadlineToken=deadlineReceipt.manageUrl.split('#rsvp-edit=')[1];
+assert.equal((await deadlineCall('guest-manage',{token:deadlineToken})).status,200);
+const deadlineHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(deadlineToken)))).map(n=>n.toString(16).padStart(2,'0')).join('');
+assert.equal(Date.parse((await deadlineStore.session(deadlineHash)).expires),RSVP_CLOSES_AT);
+const deadlineSnapshot=await deadlineStore.load(),deadlineHistory=structuredClone(await deadlineStore.history());
+clock=RSVP_CLOSES_AT;
+for(const action of ['guest-lookup','guest-confirm','guest-manage','guest-submit']){const r=await deadlineCall(action,{name:'Alex Example',token:deadlineToken,answers:deadlineAnswers,email:'guest@example.test'});assert.equal(r.status,410);assert(r.closed);}
+assert.deepEqual(await deadlineStore.load(),deadlineSnapshot);assert.deepEqual(await deadlineStore.history(),deadlineHistory);assert.equal((await deadlineStore.session(deadlineHash)).consumed,undefined);
+assert.equal((await deadlineCall('admin-load')).status,200);
+assert.equal((await deadlineCall('admin-mutate',{revision:deadlineSnapshot.revision,change:{type:'save-party',party:{...deadlineSnapshot.state.parties[0],name:'Admin can still edit'}}})).status,200);
+// Cross the deadline during asynchronous request processing, before the save.
+clock=RSVP_CLOSES_AT-1;const racingStore=memoryStore(fixture),racingApp=createApplication({store:racingStore,authenticate:async()=>null,origins:[],siteUrl:'https://wedding.example/',now:()=>clock});
+const racingCall=async(action,data)=>racingApp(new Request('https://service.example/api',{method:'POST',body:JSON.stringify({action,...data})}));
+const racingInvitation=await (await racingCall('guest-lookup',{name:'Alex Example'})).json();
+const originalSession=racingStore.session;racingStore.session=async key=>{const session=await originalSession(key);clock=RSVP_CLOSES_AT;return {...session,expires:'2099-01-01T00:00:00Z'};};
+const racingReply=await racingCall('guest-submit',{token:racingInvitation.token,answers:deadlineAnswers,email:'guest@example.test'});assert.equal(racingReply.status,410);assert.equal((await racingStore.load()).revision,0);
+console.log('Deadline: end-of-day boundary, pre-opened forms, amendment links, racing saves and admin access passed.');

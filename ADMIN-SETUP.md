@@ -27,7 +27,7 @@ An exact active full name in a confirmed invitation can locate it. A first name 
 
 Solo guests see their own attendance and meal form and submit only their own RSVP. Group invitations return only household names and invitation types. Name lookup is not strong identity verification. Duplicate full names across invitations are rejected. It never reveals saved dietary information, contact details or private notes.
 
-The whole household response is validated and committed together. A private amendment link appears after submission; guests should save it. Each successful amendment replaces the previous link. Changing a party's roster invalidates older links. Administrators can also update records directly. Conflicting saves are rejected rather than overwriting newer changes.
+The whole household response is validated and committed together. A private amendment link appears after submission; guests should save it. Each successful amendment replaces the previous link. Changing a party's roster invalidates older links. Guest RSVPs and amendment links close at midnight starting 1 March 2027 (UK time), after the 28 February deadline. The server and database reject guest saves after the cutoff, including forms opened earlier. Administrators can still update records directly after the deadline. Conflicting saves are rejected rather than overwriting newer changes.
 
 The service rate-limits public requests in the database. Admin routes require a platform-verified identity whose email is in the server-side allowlist. Public access to the RSVP service does not make admin records public.
 

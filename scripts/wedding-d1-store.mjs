@@ -15,6 +15,7 @@ export function createD1Store(db,isAdmin=async()=>false){
             const batch=[sql('INSERT OR IGNORE INTO state(id,payload,revision,last_write_id) VALUES(1,?,0,NULL)',JSON.stringify(emptyState()))];
             let update='UPDATE state SET payload=?,revision=revision+1,last_write_id=? WHERE id=1 AND revision=?';
             const args=[payload,marker,change.expected];
+            if(change.deadlineAt!==undefined){update+=' AND unixepoch() < ?';args.push(Math.floor(change.deadlineAt/1000));}
             if(change.consumeToken){update+=' AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=? AND consumed=0 AND json_extract(payload,\'$.expires\')>?)';args.push(change.consumeToken,now);}
             batch.push(sql(update+' RETURNING revision',...args));
             batch.push(sql(`INSERT INTO activity(created_at,summary,actor,kind,before_state,after_state) SELECT ?,?,?,?,?,? WHERE ${guard}`,now,change.summary,change.actor,change.kind,JSON.stringify(current.state),payload,marker));

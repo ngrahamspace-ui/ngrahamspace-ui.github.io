@@ -24,6 +24,7 @@ const store={
     async isAdmin(id){return id==='local-owner';},
     async history(){return {activity:db.prepare('select id,created_at,summary,actor,kind from activity order by id desc limit 100').all(),emails:db.prepare('select id,created_at,recipient,kind,status,error from outbox order by created_at desc limit 100').all()};},
     async commit(change){db.exec('begin immediate');try{
+        if(change.deadlineAt!==undefined&&Date.now()>=change.deadlineAt){db.exec('rollback');return null;}
         const current=db.prepare('select * from state where id=1').get();if(current.revision!==change.expected){db.exec('rollback');return null;}
         if(change.consumeToken){const session=await this.session(change.consumeToken);if(!session||session.consumed||new Date(session.expires).getTime()<Date.now()){db.exec('rollback');return null;}db.prepare('update sessions set consumed=1 where token_hash=?').run(change.consumeToken);}
         const revision=current.revision+1;db.prepare('update state set payload=?,revision=? where id=1').run(JSON.stringify(change.state),revision);

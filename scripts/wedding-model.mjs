@@ -176,3 +176,8 @@ export function applyResponse(state,partyId,answers,contactEmail,song) {
     validateState(next);return next;
 }
 export const csv = rows => '\uFEFF'+rows.map(row=>row.map(v=>{let text=String(v??'');if(/^[\s]*[=+@-]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}).join(',')).join('\r\n');
+// February is GMT: guest replies remain open throughout 28 February, UK time.
+export const RSVP_DEADLINE_LABEL='28 February 2027';
+export const RSVP_CLOSES_AT=Date.parse('2027-03-01T00:00:00Z');
+export const rsvpIsClosed=(now=Date.now())=>now>=RSVP_CLOSES_AT;
+export const RSVP_CLOSED_MESSAGE=`RSVPs and amendments closed at the end of ${RSVP_DEADLINE_LABEL} (UK time). Please contact Nick or Belinda directly about any changes.`;

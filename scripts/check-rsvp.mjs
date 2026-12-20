@@ -121,3 +121,8 @@ assert.equal(d.querySelectorAll('#our-story img').length, 1);
 assert(html.includes('park at Eastington Park and leave your car there for the celebrations'));
 console.log('PASS: exact and unique first/surname lookup; explicit name confirmation, rejection and cancellation; individual solo RSVP; ambiguous names blocked; all 9 meal combinations; couple/family mixed attendance; validation; review/edit/reset; no real submissions.');
 dom.window.close();
+
+const {RSVP_CLOSES_AT}=await import('./wedding-model.mjs');
+const closedDom=new JSDOM(html,{url:'https://nickandbelinda.com/#rsvp-edit=old-link',runScripts:'outside-only'}),cw=closedDom.window;
+await new Promise(resolve=>cw.addEventListener('load',resolve));cw.Date.now=()=>RSVP_CLOSES_AT;cw.eval(readFileSync('scripts/household-rsvp.js','utf8'));cw.document.dispatchEvent(new cw.Event('DOMContentLoaded'));
+assert(cw.document.getElementById('findInvitation').disabled);assert(cw.document.getElementById('formStatus').textContent.includes('closed'));assert.equal(cw.document.querySelector('.rsvp-deadline time').dateTime,'2027-02-28');closedDom.window.close();

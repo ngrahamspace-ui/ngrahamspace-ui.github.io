@@ -50,6 +50,9 @@ await store.addSession({tokenHash:'rollback',partyId:initial.parties[0].id,expir
 const before=await store.load(),mail={id:'duplicate',recipient:'guest@example.test',kind:'confirmation',message:{text:'test'}};
 await assert.rejects(store.commit({expected:before.revision,state:before.state,summary:'Rollback',actor:'Owner',kind:'admin',consumeToken:'rollback',outbox:[mail,mail]}));
 assert.equal((await store.load()).revision,before.revision);assert.equal((await store.session('rollback')).consumed,false);
+// The database clock is the final atomic guard, including token and outbox writes.
+assert.equal(await store.commit({expected:before.revision,state:emptyState(),summary:'Too late',actor:'Guest',kind:'rsvp',consumeToken:'rollback',deadlineAt:Date.now()-2000,nextSession:{tokenHash:'late-link',expires:'2099-01-01T00:00:00Z'},outbox:[mail]}),null);
+assert.deepEqual(await store.load(),before);assert.equal((await store.session('rollback')).consumed,false);assert.equal(await store.session('late-link'),null);assert(!(await store.history()).activity.some(a=>a.summary==='Too late'));assert(!(await store.history()).emails.some(m=>m.id==='duplicate'));
 const claimed=await store.claimEmails();assert.equal(claimed.length,1);assert.equal((await store.claimEmails()).length,0);
 await store.emailResult(claimed[0].id,'sent','provider-id',null);assert.equal((await store.history()).emails[0].status,'sent');
 const liveRevision=(await store.load()).revision;

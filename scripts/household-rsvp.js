@@ -1,4 +1,15 @@
 document.addEventListener("DOMContentLoaded", () => {
+    const deadlineLabel = "28 February 2027";
+    const deadlineAt = Date.parse("2027-03-01T00:00:00Z");
+    const closedMessage = `RSVPs and amendments closed at the end of ${deadlineLabel} (UK time). Please contact Nick or Belinda directly about any changes.`;
+    const amendmentHelp = `Use your private amendment link to update your attendance, meal choices and other details through ${deadlineLabel} (UK time). RSVPs and amendment links close at the end of that day. After the deadline, please contact Nick or Belinda directly about any changes. If you can no longer attend, please let us know as soon as possible.`;
+    const deadline = document.querySelector('.rsvp-deadline');
+    if (deadline) deadline.innerHTML = `Please respond by <strong><time datetime="2027-02-28">${deadlineLabel}</time></strong>. Amendment links also close at the end of this day (UK time).`;
+    const deadlineFaq = [...document.querySelectorAll('details')].find(item => item.querySelector('summary')?.textContent === 'When should I RSVP by?');
+    if (deadlineFaq) deadlineFaq.querySelector('strong').textContent = deadlineLabel;
+    let amendmentFaq = [...document.querySelectorAll('details')].find(item => item.querySelector('summary')?.textContent === 'Can I change my RSVP or meal choices after submitting them?');
+    if (!amendmentFaq && deadlineFaq) { amendmentFaq = document.createElement('details'); amendmentFaq.innerHTML = '<summary>Can I change my RSVP or meal choices after submitting them?</summary><p></p>'; deadlineFaq.after(amendmentFaq); }
+    if (amendmentFaq) amendmentFaq.querySelector('p').textContent = amendmentHelp;
     // Upgrade the menu in previously generated invitation pages after normal unlock.
     const mainUpdates = [
         ["10-hour slow-braised shin of beef", "Slow cooked blade of beef", "Creamed potatoes, savoy cabbage, bacon, wild mushrooms and braising jus"],
@@ -26,6 +37,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const review = document.getElementById("reviewStage");
     const complete = document.getElementById("completeStage");
     const status = document.getElementById("formStatus");
+    const stopIfClosed = () => {
+        if (Date.now() < deadlineAt) return false;
+        status.textContent = closedMessage;
+        ['findInvitation', 'confirmGuestName', 'reviewResponse', 'finishTrial'].forEach(id => { const button = document.getElementById(id); if (button) button.disabled = true; });
+        return true;
+    };
     const guests = document.getElementById("partyGuests");
     const extras = document.getElementById("householdExtras");
     const email = document.getElementById("householdEmail");
@@ -297,6 +314,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("nameConfirmationTitle").focus();
     };
     const findInvitation = async () => {
+        if (stopIfClosed()) return;
         if (!form.reportValidity()) return;
         clearNameConfirmation();
         const version = ++lookupVersion;
@@ -333,6 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
     nameInput.addEventListener("input", () => { lookupVersion++; clearNameConfirmation(); announce(""); });
     document.getElementById("rejectGuestName").addEventListener("click", () => { lookupVersion++; clearNameConfirmation(); announce("Try your full name, or contact Nick or Belinda if you need help."); nameInput.focus(); });
     document.getElementById("confirmGuestName").addEventListener("click", async () => {
+        if (stopIfClosed()) return;
         const pending = pendingMatch;
         if (!pending) return;
         const button = document.getElementById("confirmGuestName"), findButton = document.getElementById("findInvitation");
@@ -358,6 +377,7 @@ document.addEventListener("DOMContentLoaded", () => {
         };
     });
     const reviewResponse = () => {
+        if (stopIfClosed()) return;
         if (!form.reportValidity()) return;
         const list = responses();
         const target = document.getElementById("householdReview");
@@ -407,6 +427,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     form.addEventListener("submit", async event => {
         event.preventDefault();
+        if (stopIfClosed()) return;
         if (currentStep === 0) findInvitation();
         else if (currentStep === 1) reviewResponse();
         else if (currentStep === 2 && !live) showStep(3);
@@ -423,6 +444,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const link = element("a", "", "Your private amendment link");
                 link.href = result.manageUrl; link.style.display = "block";
                 text.append(link); showStep(3);
+                text.append(element('span', 'form-help', `Changes are available through ${deadlineLabel} (UK time). The link closes at the end of that day.`));
             } catch (error) { announce(error.message); }
             finally { button.disabled = false; }
         }
@@ -432,6 +454,7 @@ document.addEventListener("DOMContentLoaded", () => {
     lookup.querySelector(".form-help").textContent = "Reply for yourself, or for everyone sharing your invitation.";
     document.querySelector(".rsvp-intro__copy > p:not(.eyebrow):not(.rsvp-deadline)").textContent = "Reply for yourself, or for everyone sharing your invitation, with individual attendance and meal choices.";
     showStep(0, false);
+    if (stopIfClosed()) return;
     if (live) {
         document.querySelector(".rsvp-trial-note").hidden = true;
         document.querySelector(".trial-shortcuts").hidden = true;
