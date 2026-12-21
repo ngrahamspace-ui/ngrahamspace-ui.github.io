@@ -44,7 +44,7 @@ if(!process.env.WEDDING_PREVIEW_DATA){
     catch(error){if(error.code!=='ENOENT')throw error;}
 }
 const app=createApplication({store,authenticate:async request=>request.headers.get('x-wedding-admin')==='1'?{id:'local-owner',email:'Local admin'}:null,origins:[origin,`http://localhost:${port}`],siteUrl:origin+'/rsvp-preview',emailConfig:null});
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.ico':'image/x-icon'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.jfif':'image/jpeg','.mp4':'video/mp4','.svg':'image/svg+xml','.webp':'image/webp','.ico':'image/x-icon'};
 const server=http.createServer(async(req,res)=>{
     if(![`127.0.0.1:${port}`,`localhost:${port}`].includes(req.headers.host)){res.writeHead(403);res.end('Loopback preview only.');return;}
     try{
@@ -59,9 +59,23 @@ const server=http.createServer(async(req,res)=>{
         let name=decodeURIComponent(url.pathname);
         if(name==='/')name='/index.html';if(name==='/admin') {res.writeHead(302,{Location:'/admin/'});res.end();return;}
         if(name==='/admin/')name='/admin/index.html';if(name==='/rsvp-preview')name='/_preview/index.html';
-        if(!/^\/(?:index\.html|admin\/index\.html|_preview\/index\.html|styles\/[\w.-]+\.css|scripts\/(?:rsvp-config\.js|wedding-model\.mjs|wedding-client\.mjs|admin\.mjs|household-rsvp\.js|main\.js|accommodation\.js)|assets\/.+)$/u.test(name)){res.writeHead(404);res.end('Not found');return;}
+        if(!/^\/(?:index\.html|admin\/index\.html|_preview\/index\.html|styles\/[\w.-]+\.css|scripts\/(?:rsvp-config\.js|wedding-model\.mjs|wedding-client\.mjs|admin\.mjs|household-rsvp\.js|main\.js|accommodation\.js|adventures\.js)|assets\/.+)$/u.test(name)){res.writeHead(404);res.end('Not found');return;}
         const filename=path.resolve(root,'.'+name);if(!filename.startsWith(root+path.sep)&&!filename.startsWith(root)){res.writeHead(404);res.end();return;}
-        const data=await fs.readFile(filename);res.writeHead(200,{'Content-Type':mime[path.extname(filename).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(req.method==='HEAD'?undefined:data);
+        const data=await fs.readFile(filename);
+        const extension=path.extname(filename).toLowerCase();
+        const headers={'Content-Type':mime[extension]||'application/octet-stream','Content-Length':data.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+        if(extension==='.mp4'){
+            headers['Accept-Ranges']='bytes';
+            if(req.headers.range){
+                const range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+                const start=range?.[1]?Number(range[1]):Math.max(0,data.length-Number(range?.[2]));
+                const end=range?.[1]&&range[2]?Math.min(Number(range[2]),data.length-1):data.length-1;
+                if(!range||(!range[1]&&!range[2])||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>=data.length||start>end){res.writeHead(416,{'Content-Range':`bytes */${data.length}`});res.end();return;}
+                res.writeHead(206,{...headers,'Content-Range':`bytes ${start}-${end}/${data.length}`,'Content-Length':end-start+1});
+                res.end(req.method==='HEAD'?undefined:data.subarray(start,end+1));return;
+            }
+        }
+        res.writeHead(200,headers);res.end(req.method==='HEAD'?undefined:data);
     }catch(error){res.writeHead(error.code==='ENOENT'?404:500,{'Content-Type':'text/plain'});res.end(error.code==='ENOENT'?'Not found':'Preview error');}
 });
 server.listen(port,'127.0.0.1',()=>console.log(`Admin: ${origin}/admin/\nGuest RSVP preview: ${origin}/rsvp-preview\nLocal SQLite workspace; production has its own shared database.`));

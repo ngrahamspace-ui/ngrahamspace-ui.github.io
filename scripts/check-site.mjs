@@ -50,7 +50,10 @@ for (const link of d.querySelectorAll('a')) {
     assert(href && href !== '#', 'Empty or placeholder link');
     assert((link.getAttribute('aria-label') || link.textContent).trim(), 'Link needs an accessible name');
     if (href.startsWith('#')) assert(get(decodeURIComponent(href.slice(1))), `Missing target: ${href}`);
-    else assert(/^(https:|mailto:|tel:)/.test(href), `Unexpected link protocol: ${href}`);
+    else if (link.hasAttribute('data-adventure-photo')) {
+        assert(href.startsWith('assets/How%20We%20Met/'), 'Album links must stay inside the photo folder');
+        assert(existsSync(decodeURIComponent(href)), `Missing album photo: ${href}`);
+    } else assert(/^(https:|mailto:|tel:)/.test(href), `Unexpected link protocol: ${href}`);
     if (link.target === '_blank') assert(link.relList.contains('noopener'), 'New tabs need noopener');
 }
 for (const button of d.querySelectorAll('button')) assert((button.getAttribute('aria-label') || button.textContent).trim(), 'Button needs a name');

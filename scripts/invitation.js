@@ -4,6 +4,7 @@
     const card = document.getElementById('invitationCard');
     const button = document.getElementById('openInvitation');
     const status = document.getElementById('entryStatus');
+    const returnButton = document.getElementById('viewInvitation');
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let opening = false;
     let timer;
@@ -14,6 +15,7 @@
         entry.hidden = true;
         entry.inert = true;
         content.inert = false;
+        returnButton.hidden = false;
         if (focus) {
             const main = document.getElementById('main-content');
             main.setAttribute('tabindex', '-1');
@@ -35,15 +37,33 @@
         }, 1900);
     };
 
-    // Section links and private RSVP amendment links keep their destination.
-    if (location.hash && location.hash !== '#home') { finish(false); return; }
-    entry.hidden = false;
-    content.inert = true;
-    document.documentElement.classList.add('invitation-pending');
+    const showInvitation = (focus = true) => {
+        window.clearTimeout(timer);
+        opening = false;
+        card.disabled = false;
+        button.disabled = false;
+        entry.classList.remove('is-opening', 'is-leaving');
+        status.textContent = 'A little something, just for you.';
+        content.querySelector('.menu-toggle[aria-expanded="true"]')?.click();
+        content.querySelectorAll('video').forEach(video => { if (!video.paused) video.pause(); });
+        entry.hidden = false;
+        entry.inert = false;
+        content.inert = true;
+        returnButton.hidden = true;
+        document.documentElement.classList.add('invitation-pending');
+        window.scrollTo?.(0, 0);
+        if (focus) card.focus({ preventScroll: true });
+    };
     card.addEventListener('click', open);
     button.addEventListener('click', open);
-    window.addEventListener('hashchange', () => finish(false), { once: true });
+    returnButton.addEventListener('click', () => showInvitation());
+    window.addEventListener('hashchange', () => {
+        if (!entry.hidden && location.hash && location.hash !== '#home') finish(false);
+    });
     reducedMotion?.addEventListener?.('change', event => {
         if (event.matches && opening) finish();
     });
+    // Bind controls before handling deep links so the invitation can be revisited.
+    if (location.hash && location.hash !== '#home') finish(false);
+    else showInvitation(false);
 })();

@@ -1,10 +1,25 @@
 export const STARTERS = ['Winter squash soup', 'Smoked salmon and prawn mousse', 'Warm Asian duck salad'];
 export const MAINS = ['Slow cooked blade of beef', 'Pan roasted salmon fillet', 'Chargrilled cauliflower steak'];
+export const CHILD_STARTERS = ['Melon boat (V)', 'Dough balls with garlic butter (V)'];
+export const CHILD_MAINS = ['Chicken goujons with chips and salad', 'Cheese & tomato pizza and chips (V)'];
+export const menuForGuest = guest => guest.age === 'child'
+    ? {starters:CHILD_STARTERS,mains:CHILD_MAINS,dessert:'Ice cream'}
+    : {starters:STARTERS,mains:MAINS,dessert:'Trio of desserts'};
 const previousMains = {'10-hour slow-braised shin of beef': MAINS[0], 'Sea bass fillet': MAINS[1]};
 export const canonicalMain = value => previousMains[value] || value;
 export function normaliseMenu(state) {
-    if (!state.guests.some(g => canonicalMain(g.main) !== g.main)) return state;
-    return {...state, guests: state.guests.map(g => ({...g, main: canonicalMain(g.main)}))};
+    let changed=false;
+    const guests=state.guests.map(g=>{
+        let main=canonicalMain(g.main),starter=g.starter,wine=g.wine;
+        if(g.age==='child'){
+            if(starter&&!CHILD_STARTERS.includes(starter))starter='';
+            if(main&&!CHILD_MAINS.includes(main))main='';
+            if(wine.length)wine=[];
+        }
+        if(main===g.main&&starter===g.starter&&wine===g.wine)return g;
+        changed=true;return {...g,starter,main,wine};
+    });
+    return changed?{...state,guests}:state;
 }
 export const WINES = ['Red', 'White', 'Rosé'];
 export const CAPACITY = 10;
@@ -40,8 +55,10 @@ export function validateState(state) {
         if (!state.parties.some(p=>p.id===g.partyId)) fail('Choose an existing RSVP party.');
         choose(g.event,['day','evening']); choose(g.attendance,['pending','accepted','declined']); choose(g.age,['adult','child']);
         if (!Array.isArray(g.wine) || g.wine.some(w=>!WINES.includes(w))) fail('Invalid wine preference.');
-        if (g.starter && !STARTERS.includes(g.starter)) fail('Invalid starter.');
-        if (g.main && !MAINS.includes(canonicalMain(g.main))) fail('Invalid main.');
+        const menu=menuForGuest(g);
+        if (g.starter && !menu.starters.includes(g.starter)) fail('Invalid starter.');
+        if (g.main && !menu.mains.includes(canonicalMain(g.main))) fail('Invalid main.');
+        if(g.age==='child'&&g.wine.length)fail('Wine preferences are for adult guests only.');
         if (g.tableId) {
             if (!eligibleForSeat(g)) fail('Only day guests who have not declined can have a seat.');
             if (!state.tables.some(t=>t.id===g.tableId)) fail('Choose an existing table.');
@@ -63,6 +80,12 @@ export function saveGuest(source, draft) {
         tableId:draft.tableId || null,seat:draft.tableId ? Number(draft.seat) : null,
         archived:!!draft.archived, respondedAt:(draft.attendance||'pending')==='pending'?null:previous?.respondedAt || draft.respondedAt || new Date().toISOString()
     };
+    if(previous&&previous.age!==guest.age){
+        const menu=menuForGuest(guest);
+        if(!menu.starters.includes(guest.starter))guest.starter='';
+        if(!menu.mains.includes(guest.main))guest.main='';
+    }
+    if(guest.age==='child')guest.wine=[];
     if(!eligibleForSeat(guest)){guest.tableId=null;guest.seat=null;}
     if(guest.attendance!=='accepted' || guest.event==='evening'){guest.starter='';guest.main='';guest.wine=[];}
     return guest;
@@ -77,6 +100,12 @@ export function mutate(state, action) {
         const guest=saveGuest(next,input); const index=next.guests.findIndex(g=>g.id===guest.id);
         if(index<0)next.guests.push(guest);else next.guests[index]=guest;
         summary=`${index<0?'Added':'Updated'} ${guest.name}`;
+    } else if(action.type==='set-guest-age') {
+        const age=choose(action.age,['adult','child']),ids=action.guestIds;
+        if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)fail('Select guests to update.');
+        if(ids.some(id=>!next.guests.some(g=>g.id===id&&!g.archived)))fail('Choose active guests to update.');
+        next.guests=next.guests.map(g=>ids.includes(g.id)?saveGuest(next,{...g,age}):g);
+        summary=`Marked ${ids.length} guest(s) as ${age==='child'?'children':'adults'}`;
     } else if(action.type==='save-party') {
         const input=action.party;const previous=next.parties.find(p=>p.id===input.id);const p={id:input.id,name:clean(input.name),email:email(input.email),side:clean(input.side,60),confirmed:!!input.confirmed,inviteStatus:choose(input.inviteStatus||'not-sent',['not-sent','sent','in-person']),notes:clean(input.notes,2000),song:previous?.song||''};
         const index=next.parties.findIndex(party=>party.id===p.id);if(index<0)next.parties.push(p);else next.parties[index]=p;summary=`Saved ${p.name}`;
@@ -97,6 +126,12 @@ export function mutate(state, action) {
             guest.partyId=id;
         }
         summary=`Moved ${guests.length} guest(s) to individual RSVPs`;
+    } else if(action.type==='delete-guest') {
+        const guest=next.guests.find(g=>g.id===action.id);
+        if(!guest)fail('Guest no longer exists.');
+        next.guests=next.guests.filter(g=>g.id!==guest.id);
+        if(!next.guests.some(g=>g.partyId===guest.partyId))next.parties=next.parties.filter(p=>p.id!==guest.partyId);
+        summary=`Deleted ${guest.name}`;
     } else if(action.type==='delete-party') {
         if(next.guests.some(g=>g.partyId===action.id))fail('Move all guests out of this party first, including archived guests.');
         next.parties=next.parties.filter(p=>p.id!==action.id);summary='Removed an empty RSVP party';
@@ -141,11 +176,14 @@ export function statistics(state) {
         percent:guests.length?Math.round(responded/guests.length*100):0,parties:parties.length,completed,
         partial:parties.filter(p=>p.members.some(g=>g.attendance!=='pending')&&p.members.some(g=>g.attendance==='pending')).length,
         day:day.length,evening:accepted.length-day.length,children:accepted.filter(g=>g.age==='child').length,
+        childDay:day.filter(g=>g.age==='child').length,adultDay:day.filter(g=>g.age!=='child').length,
         missingMeals:day.filter(g=>!g.starter||!g.main).length,needs:accepted.filter(g=>g.needs).length,
         unseated:day.filter(g=>!g.tableId).length,provisional:guests.filter(g=>g.tableId&&g.attendance==='pending').length,
         missingEmails:parties.filter(p=>!p.email).length,unconfirmed:parties.filter(p=>!p.confirmed).length,
         starters:STARTERS.map(name=>({name,count:day.filter(g=>g.starter===name).length})),
         mains:MAINS.map(name=>({name,count:day.filter(g=>canonicalMain(g.main)===name).length})),
+        childStarters:CHILD_STARTERS.map(name=>({name,count:day.filter(g=>g.age==='child'&&g.starter===name).length})),
+        childMains:CHILD_MAINS.map(name=>({name,count:day.filter(g=>g.age==='child'&&g.main===name).length})),
         wines:WINES.map(name=>({name,count:day.filter(g=>g.wine.includes(name)).length})) };
 }
 export function matchesFilter(g, filter, state) {
@@ -155,6 +193,7 @@ export function matchesFilter(g, filter, state) {
     if(['pending','accepted','declined'].includes(filter))return g.attendance===filter;
     if(filter==='responded')return g.attendance!=='pending';
     if(filter==='children')return g.attendance==='accepted'&&g.age==='child';
+    if(filter==='child-guests')return g.age==='child';
     if(filter==='needs')return g.attendance==='accepted'&&!!g.needs;
     if(filter==='unseated')return g.attendance==='accepted'&&g.event==='day'&&!g.tableId;
     if(filter==='missing-meals')return g.attendance==='accepted'&&g.event==='day'&&(!g.starter||!g.main);
@@ -169,8 +208,8 @@ export function applyResponse(state,partyId,answers,contactEmail,song) {
     const next=structuredClone(normaliseMenu(state));const p=next.parties.find(p=>p.id===partyId);if(!p)fail('Invitation no longer exists.');p.email=email(contactEmail);if(!p.email)fail('Enter your contact email.');p.song=clean(song,200);
     for(const member of members){const answer=answers.find(a=>a.id===member.id);if(!answer)fail('Your invitation has changed. Please find it again.');
         const g=next.guests.find(g=>g.id===member.id);g.attendance=choose(answer.attendance,['accepted','declined']);g.respondedAt=new Date().toISOString();
-        const meal=g.attendance==='accepted'&&g.event==='day';g.starter=meal?choose(answer.starter,STARTERS):'';g.main=meal?choose(answer.main,MAINS):'';
-        g.wine=meal?[...new Set(answer.wine||[])]:[];g.needs=g.attendance==='accepted'?clean(answer.needs,1500):'';
+        const meal=g.attendance==='accepted'&&g.event==='day',menu=menuForGuest(g);g.starter=meal?choose(answer.starter,menu.starters):'';g.main=meal?choose(answer.main,menu.mains):'';
+        g.wine=meal&&g.age!=='child'?[...new Set(answer.wine||[])]:[];g.needs=g.attendance==='accepted'?clean(answer.needs,1500):'';
         if(!eligibleForSeat(g)){g.tableId=null;g.seat=null;}
     }
     validateState(next);return next;

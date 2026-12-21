@@ -21,8 +21,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Montserrat:wght@400;500;600&amp;display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles/style.css?v=2.13">
-    <link rel="stylesheet" href="styles/invitation.css?v=1">
+    <link rel="stylesheet" href="styles/style.css?v=2.16">
+    <link rel="stylesheet" href="styles/adventures.css?v=4">
+    <link rel="stylesheet" href="styles/invitation.css?v=2">
     <link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&amp;display=swap" rel="stylesheet">
 </head>
 <body>
@@ -64,6 +65,16 @@
     </div>
     <div class="entry-footer"><span>GLOUCESTERSHIRE, ENGLAND</span><span>With love, always.</span></div>
 </section>
+<button class="invitation-return" id="viewInvitation" type="button" aria-label="View invitation" aria-controls="invitationEntry" hidden>
+    <svg class="invitation-return__envelope" viewBox="0 0 88 60" width="88" height="60" fill="none" aria-hidden="true">
+        <rect x="2" y="3" width="84" height="54" rx="2" fill="#fffdf9" stroke="currentColor"/>
+        <path d="m3 55 28-24m54 24L57 31" stroke="currentColor" stroke-opacity=".5"/>
+        <path d="M3 4 41 33a5 5 0 0 0 6 0L85 4" fill="#f7f3ec" stroke="currentColor"/>
+        <circle cx="44" cy="34" r="9" fill="#435746"/>
+        <text x="44" y="38" fill="#fffdf9" text-anchor="middle" font-family="Georgia, serif" font-size="12">&amp;</text>
+    </svg>
+    <span>View invitation</span>
+</button>
 
 <div id="weddingContent">
     <a class="skip-link" href="#main-content">Skip to the invitation</a>
@@ -76,7 +87,7 @@
         </button>
         <nav class="site-nav" id="siteNav" aria-label="Wedding website">
             <a href="#home">Home</a>
-            <a href="#our-story">Our story</a>
+            <a href="#our-adventures">Our adventures</a>
             <a href="#the-day">Order of the day</a>
             <a href="#accommodation">Places to stay</a>
             <a href="#travel">Travel</a>
@@ -99,20 +110,55 @@
                 </div>
                 <a class="button button--light" href="#rsvp">RSVP</a>
             </div>
-            <a class="scroll-cue" href="#our-story" aria-label="Continue to our story">
-                <span>Our story</span>
+            <a class="scroll-cue" href="#our-adventures" aria-label="Continue to our adventures">
+                <span>Our adventures</span>
                 <span class="scroll-cue__line" aria-hidden="true"></span>
             </a>
         </section>
 
-        <section class="section story" id="our-story" aria-labelledby="story-title">
-            <div class="section-heading reveal"><p class="eyebrow">A few chapters of us</p><h2 id="story-title">Our Story</h2></div>
-            <div class="story-compact reveal">
-                <figure class="story-compact__image"><img src="assets/proposal-engagement-centered.jpg" alt="Nick and Belinda smiling together as Belinda shows her engagement ring" loading="lazy"></figure>
-                <div class="story-compact__copy">
-                    <article><h3>How we met</h3><p>A house party in Birmingham brought us together in 2013 during University studies. Two years of coach and train trips to see each other between Birmingham and Sheffield followed, before we both found our first jobs and move in together.</p></article>
-                    <article><h3>Our adventures</h3><p>From our first holiday in Belgium to exploring Thailand, we’ve filled the years with new places, shared adventures and plenty of memories.</p></article>
-                    <article><h3>The proposal</h3><p>In a peaceful Bangkok garden, beside a pond full of koi, we began our next chapter with the easiest yes.</p></article>
+        <section class="section adventures" id="our-adventures" aria-label="Our adventures">
+            <div class="adventures__album">
+                <div class="adventures__collage" aria-label="Photographs and video of our adventures">
+                    <a class="adventure-photo adventure-photo--rgbroom" href="assets/How%20We%20Met/RGBRoom-20250228131642703.mp4" data-adventure-photo="" data-media-type="video" aria-label="Play video: Nick and Belinda in the RGB room">
+                        <img src="assets/How%20We%20Met/rgbroom-poster.jpg" alt="Nick and Belinda posing together in a colourful mirrored room" width="1200" height="1200" loading="lazy" decoding="async">
+                        <span class="adventure-photo__play" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="m9 5 11 7-11 7Z" fill="currentColor"></path></svg><span>Play our moment</span></span>
+                    </a>
+                    <a class="adventure-photo adventure-photo--coast" href="assets/How%20We%20Met/WhatsApp%20Image%202026-12-20%20at%2016.49.57.jpeg" data-adventure-photo="" aria-label="View photo: By the sea">
+                        <img src="assets/How%20We%20Met/WhatsApp%20Image%202026-12-20%20at%2016.49.57.jpeg" alt="Nick and Belinda sitting in a rock formation above the blue sea" width="1024" height="768" loading="lazy" decoding="async">
+                        <span class="adventure-photo__zoom" aria-hidden="true">+</span>
+                    </a>
+                    <a class="adventure-photo adventure-photo--paris" href="assets/How%20We%20Met/e60f2c8d-3f5b-4f1e-8416-6653eda3a4f2.jfif" data-adventure-photo="" aria-label="View photo: Paris, with you">
+                        <img src="assets/How%20We%20Met/e60f2c8d-3f5b-4f1e-8416-6653eda3a4f2.jfif" alt="Nick and Belinda hugging beneath the Eiffel Tower" width="768" height="1024" loading="lazy" decoding="async">
+                        <span class="adventure-photo__zoom" aria-hidden="true">+</span>
+                    </a>
+                    <a class="adventure-photo adventure-photo--night" href="assets/How%20We%20Met/82e70f94-b9be-44ca-831c-66b179314048.jfif" data-adventure-photo="" aria-label="View photo: A little night exploring">
+                        <img src="assets/How%20We%20Met/82e70f94-b9be-44ca-831c-66b179314048.jfif" alt="Nick and Belinda taking a selfie on an illuminated walkway at night" width="1200" height="1600" loading="lazy" decoding="async">
+                        <span class="adventure-photo__zoom" aria-hidden="true">+</span>
+                    </a>
+                    <a class="adventure-photo adventure-photo--engaged" href="assets/How%20We%20Met/933781280_10242569622550634_8264248250571390967_n.jfif" data-adventure-photo="" aria-label="View photo: The easiest yes">
+                        <img src="assets/How%20We%20Met/933781280_10242569622550634_8264248250571390967_n.jfif" alt="Nick and Belinda smiling in a garden as Belinda shows her engagement ring" width="1536" height="2048" loading="lazy" decoding="async">
+                        <span class="adventure-photo__zoom" aria-hidden="true">+</span>
+                    </a>
+                    <a class="adventure-photo adventure-photo--dinner" href="assets/How%20We%20Met/WhatsApp%20Image%202026-12-20%20at%2017.31.08.jpeg" data-adventure-photo="" aria-label="View photo: Just the two of us">
+                        <img src="assets/How%20We%20Met/WhatsApp%20Image%202026-12-20%20at%2017.31.08.jpeg" alt="Black and white photograph of Nick and Belinda laughing together at dinner" width="1536" height="2048" loading="lazy" decoding="async">
+                        <span class="adventure-photo__zoom" aria-hidden="true">+</span>
+                    </a>
+                    <a class="adventure-photo adventure-photo--home" href="assets/How%20We%20Met/WhatsApp%20Image%202026-12-20%20at%2017.37.45.jpeg" data-adventure-photo="" aria-label="View photo: Home, together">
+                        <img src="assets/How%20We%20Met/WhatsApp%20Image%202026-12-20%20at%2017.37.45.jpeg" alt="Nick and Belinda standing together outside a house" width="1536" height="2048" loading="lazy" decoding="async">
+                        <span class="adventure-photo__zoom" aria-hidden="true">+</span>
+                    </a>
+                    <a class="adventure-photo adventure-photo--summer" href="assets/How%20We%20Met/WhatsApp%20Image%202026-12-20%20at%2017.41.58.jpeg" data-adventure-photo="" aria-label="View photo: Our kind of summer">
+                        <img src="assets/How%20We%20Met/WhatsApp%20Image%202026-12-20%20at%2017.41.58.jpeg" alt="Nick and Belinda holding drinks together at an outdoor summer event" width="1200" height="1600" loading="lazy" decoding="async">
+                        <span class="adventure-photo__zoom" aria-hidden="true">+</span>
+                    </a>
+                    <a class="adventure-photo adventure-photo--sunshine" href="assets/How%20We%20Met/WhatsApp%20Image%202026-12-21%20at%2020.39.18.jpeg" data-adventure-photo aria-label="View photo of Nick and Belinda outdoors">
+                        <img src="assets/How%20We%20Met/WhatsApp%20Image%202026-12-21%20at%2020.39.18.jpeg" alt="Nick and Belinda taking a selfie beneath a bright blue, cloudy sky" width="1200" height="1600" loading="lazy" decoding="async">
+                        <span class="adventure-photo__zoom" aria-hidden="true">+</span>
+                    </a>
+                    <a class="adventure-photo adventure-photo--mirror" href="assets/How%20We%20Met/WhatsApp%20Image%202026-12-21%20at%2020.40.43.jpeg" data-adventure-photo aria-label="View mirror photo of Nick and Belinda">
+                        <img src="assets/How%20We%20Met/WhatsApp%20Image%202026-12-21%20at%2020.40.43.jpeg" alt="Nick and Belinda posing for a mirror selfie beneath a colourful canopy" width="1200" height="1600" loading="lazy" decoding="async">
+                        <span class="adventure-photo__zoom" aria-hidden="true">+</span>
+                    </a>
                 </div>
             </div>
         </section>
@@ -148,14 +194,13 @@
                     <li><time datetime="18:45">6:45pm</time><div><h4>Cake cutting</h4><p>Something sweet to start the evening.</p></div></li>
                     <li><time datetime="19:15">7:15pm</time><div><h4>First dance</h4><p>Then join us on the dance floor.</p></div></li>
                     <li><time datetime="21:00">9:00pm</time><div><h4>Evening food</h4><p>Time to refuel before more dancing.</p></div></li>
-                    <li><time datetime="2027-06-10T00:00:00+01:00">Midnight</time><div><h4>DJ finishes</h4><p>Continue the celebrations in the bar and adjoining rooms.</p></div></li>
                     <li><time datetime="2027-06-10T01:00:00+01:00">1:00am</time><div><h4>Carriages</h4><p>A fond farewell after a wonderful day together.</p></div></li>
                 </ol>
             </div>
 
         </section>
 
-        <section class="section accommodation" id="accommodation" aria-labelledby="accommodation-title" data-stay-guide="night-before-links-2027">
+        <section class="section accommodation" id="accommodation" aria-labelledby="accommodation-title" data-stay-guide="night-before-travelodge-2027">
             <div class="section-heading">
                 <p class="eyebrow">Arrive, settle in, celebrate</p>
                 <h2 id="accommodation-title">Places to Stay</h2>
@@ -191,6 +236,9 @@
                         <article class="stay-card">
                             <img src="assets/stays/stroud-hotel.jpg" alt="A guest room at The Stroud Hotel" loading="lazy" width="600" height="450">
                             <div class="stay-card-copy"><p class="stay-category">Town-centre stay · Stroud</p><h3>The Stroud Hotel</h3><p>A hotel beside Stroud station, useful if you’re arriving by train. Check its own website for cosy rooms, family rooms and suites, then arrange transport to Eastington.</p><div class="stay-card-actions"><a class="button button--dark" href="https://thestroudcotswolds.co.uk/book-now/" target="_blank" rel="noopener">Check the hotel website</a><button type="button" class="text-link" data-stay-map="The Stroud Hotel, Station Road, Stroud GL5 3AP" data-stay-name="The Stroud Hotel" aria-controls="stayMap">Show on map</button><a class="stay-official" href="tel:+441453703366">Call the hotel</a></div></div>
+                        </article>
+                        <article class="stay-card stay-card--text">
+                            <div class="stay-card-copy"><p class="stay-category">Hotel stay &middot; Eastington / Stonehouse</p><h3>Travelodge Stonehouse</h3><p>On the A419 near M5 Junction 13, with double and family rooms. Limited free parking is available on a first-come, first-served basis. Check your dates and room options directly with Travelodge.</p><div class="stay-card-actions"><a class="button button--dark" href="https://www.travelodge.co.uk/hotels/99/Stonehouse-hotel" target="_blank" rel="noopener">Check Travelodge</a><button type="button" class="text-link" data-stay-map="Travelodge Stonehouse, A419 Eastington, Nr Stroud GL10 3SQ" data-stay-name="Travelodge Stonehouse" aria-controls="stayMap">Show on map</button></div></div>
                         </article>
                         <article class="stay-card">
                             <img src="assets/stays/holiday-inn-express.jpg" alt="Holiday Inn Express Gloucester – South" loading="lazy" width="600" height="450">
@@ -287,7 +335,7 @@
                     <section class="rsvp-stage" id="reviewStage" hidden aria-labelledby="reviewTitle"><h3 class="rsvp-stage-title" id="reviewTitle" tabindex="-1">Check your response</h3><div id="householdReview"></div><p class="form-help">Preview only: finishing this trial will not send an email or create a real RSVP.</p><div class="rsvp-action-row"><button type="button" class="text-link" id="editResponse">Edit response</button><button type="submit" class="button button--dark" id="finishTrial">Finish trial</button></div></section>
                     <section id="completeStage" hidden aria-labelledby="completeTitle"><h3 class="rsvp-stage-title" id="completeTitle" tabindex="-1">Your trial is complete</h3><p>You’ve replied for your whole invitation in one go. No response has been sent or saved.</p><button type="button" class="button button--dark" id="restartTrial">Try another invitation</button></section>
                     <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
-                    <template id="guestMealTemplate"><div class="meal-select-field"><label data-label="starter">Starter <span aria-hidden="true">*</span></label><select data-guest-field="starter"><option value="">Choose your starter</option><option value="Winter squash soup" data-description="Crème fraîche and crisp sage">Winter squash soup</option><option value="Smoked salmon and prawn mousse" data-description="Baby gem lettuce and sourdough croûte">Smoked salmon and prawn mousse</option><option value="Warm Asian duck salad" data-description="Crisp noodles, plum and hoisin dressing">Warm Asian duck salad</option></select><p class="dish-description" data-description="starter">Three starters to choose from.</p></div><div class="meal-select-field"><label data-label="main">Main <span aria-hidden="true">*</span></label><select data-guest-field="main"><option value="">Choose your main</option><option value="Slow cooked blade of beef" data-description="Creamed potatoes, savoy cabbage, bacon, wild mushrooms and braising jus">Slow cooked blade of beef</option><option value="Pan roasted salmon fillet" data-description="Crushed new potatoes, fine green beans, lemon and chive cream sauce">Pan roasted salmon fillet</option><option value="Chargrilled cauliflower steak" data-description="Parmesan cheese crumb, warm garlic butter beans and parsley oil">Chargrilled cauliflower steak</option></select><p class="dish-description" data-description="main">Three mains to choose from.</p></div><p class="dessert-note">A trio of desserts will be served. No selection needed.</p><fieldset class="menu-field"><legend>Wine preference <span>Optional</span></legend><p class="form-help">Select all that you enjoy.</p><div class="wine-options"><label><input type="checkbox" data-guest-field="wine" value="Red"><span>Red</span></label><label><input type="checkbox" data-guest-field="wine" value="White"><span>White</span></label><label><input type="checkbox" data-guest-field="wine" value="Rosé"><span>Rosé</span></label></div></fieldset><div class="form-field guest-diet"><label data-label="diet">Dietary or accessibility needs <span>Optional</span></label><textarea data-guest-field="diet" rows="2" maxlength="1500" placeholder="Allergies, dietary requirements or accessibility needs for this guest"></textarea></div></template>
+                    <template id="guestMealTemplate"><div class="meal-select-field"><label data-label="starter">Starter <span aria-hidden="true">*</span></label><select data-guest-field="starter"><option value="">Choose your starter</option><option value="Winter squash soup" data-description="Crème fraîche and crisp sage">Winter squash soup</option><option value="Smoked salmon and prawn mousse" data-description="Baby gem lettuce and sourdough croûte">Smoked salmon and prawn mousse</option><option value="Warm Asian duck salad" data-description="Crisp noodles, plum and hoisin dressing">Warm Asian duck salad</option></select><p class="dish-description" data-description="starter">Three starters to choose from.</p></div><div class="meal-select-field"><label data-label="main">Main <span aria-hidden="true">*</span></label><select data-guest-field="main"><option value="">Choose your main</option><option value="Slow cooked blade of beef" data-description="Creamed potatoes, savoy cabbage, mushrooms and braising jus">Slow cooked blade of beef, creamed potatoes, savoy cabbage, mushrooms and braising jus</option><option value="Pan roasted salmon fillet" data-description="Crushed new potatoes, fine green beans, lemon and chive cream sauce">Pan roasted salmon fillet, crushed new potatoes, fine green beans, lemon and chive cream sauce</option><option value="Chargrilled cauliflower steak" data-description="Parmesan cheese crumb, warm garlic butter beans and parsley oil (V, VGO)">Chargrilled cauliflower steak, parmesan cheese crumb, warm garlic butter beans and parsley oil (V, VGO)</option></select><p class="dish-description" data-description="main">Three mains to choose from.</p></div><div class="dessert-note"><strong>Trio of desserts</strong><ul><li>Eton mess.</li><li>Warm chocolate brownie, golden syrup marshmallow, salted caramel sauce and orange salad.</li><li>Madagascan vanilla cheesecake, fresh summer berry compote.</li></ul><p>No selection needed.</p></div><fieldset class="menu-field"><legend>Wine preference <span>Optional</span></legend><p class="form-help">Select all that you enjoy.</p><div class="wine-options"><label><input type="checkbox" data-guest-field="wine" value="Red"><span>Red</span></label><label><input type="checkbox" data-guest-field="wine" value="White"><span>White</span></label><label><input type="checkbox" data-guest-field="wine" value="Rosé"><span>Rosé</span></label></div></fieldset><div class="form-field guest-diet"><label data-label="diet">Dietary or accessibility needs <span>Optional</span></label><textarea data-guest-field="diet" rows="2" maxlength="1500" placeholder="Allergies, dietary requirements or accessibility needs for this guest"></textarea></div></template>
                 </form>
             </div>
         </section>
@@ -301,6 +349,12 @@
             View our original Save the Date
         </button>
     </footer>
+
+    <dialog class="photo-viewer" id="photoViewer" aria-labelledby="photoViewerTitle">
+        <div class="photo-viewer__header"><p id="photoViewerTitle">Our adventures</p><button id="closePhotoViewer" type="button" autofocus>Close</button></div>
+        <div class="photo-viewer__stage"><img id="photoViewerImage" alt=""><video id="photoViewerVideo" controls loop muted playsinline preload="none" aria-label="Nick and Belinda in the RGB room" hidden></video></div>
+        <div class="photo-viewer__footer"><span id="photoViewerPosition" role="status" aria-live="polite"></span><div class="photo-viewer__controls"><button id="previousPhoto" type="button">Previous</button><button id="nextPhoto" type="button">Next</button></div></div>
+    </dialog>
 
     <dialog class="keepsake-dialog" id="keepsakeDialog" aria-labelledby="keepsakeTitle">
         <div class="keepsake-dialog__panel">
@@ -322,8 +376,9 @@
         <div class="noscript-note">Please enable JavaScript to use the live countdown and submit the RSVP form without leaving this page.</div>
     </noscript>
     <script src="scripts/main.js?v=2.13"></script>
-    <script src="scripts/household-rsvp.js?v=2.14"></script>
-    <script src="scripts/accommodation.js?v=2.6"></script>
+    <script src="scripts/adventures.js?v=3"></script>
+    <script src="scripts/household-rsvp.js?v=2.16"></script>
+    <script src="scripts/accommodation.js?v=2.7"></script>
 </div>
 <script>
 (() => {
@@ -332,6 +387,7 @@
     const card = document.getElementById('invitationCard');
     const button = document.getElementById('openInvitation');
     const status = document.getElementById('entryStatus');
+    const returnButton = document.getElementById('viewInvitation');
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let opening = false;
     let timer;
@@ -342,6 +398,7 @@
         entry.hidden = true;
         entry.inert = true;
         content.inert = false;
+        returnButton.hidden = false;
         if (focus) {
             const main = document.getElementById('main-content');
             main.setAttribute('tabindex', '-1');
@@ -363,17 +420,35 @@
         }, 1900);
     };
 
-    // Section links and private RSVP amendment links keep their destination.
-    if (location.hash && location.hash !== '#home') { finish(false); return; }
-    entry.hidden = false;
-    content.inert = true;
-    document.documentElement.classList.add('invitation-pending');
+    const showInvitation = (focus = true) => {
+        window.clearTimeout(timer);
+        opening = false;
+        card.disabled = false;
+        button.disabled = false;
+        entry.classList.remove('is-opening', 'is-leaving');
+        status.textContent = 'A little something, just for you.';
+        content.querySelector('.menu-toggle[aria-expanded="true"]')?.click();
+        content.querySelectorAll('video').forEach(video => { if (!video.paused) video.pause(); });
+        entry.hidden = false;
+        entry.inert = false;
+        content.inert = true;
+        returnButton.hidden = true;
+        document.documentElement.classList.add('invitation-pending');
+        window.scrollTo?.(0, 0);
+        if (focus) card.focus({ preventScroll: true });
+    };
     card.addEventListener('click', open);
     button.addEventListener('click', open);
-    window.addEventListener('hashchange', () => finish(false), { once: true });
+    returnButton.addEventListener('click', () => showInvitation());
+    window.addEventListener('hashchange', () => {
+        if (!entry.hidden && location.hash && location.hash !== '#home') finish(false);
+    });
     reducedMotion?.addEventListener?.('change', event => {
         if (event.matches && opening) finish();
     });
+    // Bind controls before handling deep links so the invitation can be revisited.
+    if (location.hash && location.hash !== '#home') finish(false);
+    else showInvitation(false);
 })();
 
 </script>

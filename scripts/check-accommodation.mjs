@@ -34,7 +34,6 @@ assert.equal(JSDOM.fragment(html).querySelector('#accommodation').innerHTML.trim
 const renderedGuide = get('accommodation').innerHTML.trim();
 assert.equal(get('accommodation').querySelectorAll('form, input, select').length, 0, 'Booking providers handle dates and guest counts');
 assert(get('accommodation').textContent.includes('allocating Eastington Park'));
-assert(get('accommodation').textContent.includes('Checked 20 December 2026'));
 assert.equal(d.querySelector('.stay-card h3').textContent, 'Airbnb & village stays');
 assert.equal(d.querySelectorAll('[data-stay-booking]').length, 1);
 assert.equal(d.querySelectorAll('[data-stay-airbnb]').length, 1, 'The Airbnb search must appear only once');
@@ -58,10 +57,10 @@ assert(!/backup options/i.test(d.querySelector('#questions').textContent));
 assert.equal(d.querySelectorAll('.stay-group-heading').length, 1);
 assert.equal(d.querySelector('.stay-group-heading h3').textContent, 'Hotels & inns nearby');
 const hotelCards = [...d.querySelectorAll('.stay-card:not(.stay-card--featured)')];
-assert.equal(hotelCards.length, 4);
+assert.equal(hotelCards.length, 5);
 assert(hotelCards.every(card => card.parentElement === d.querySelector('.stay-cards')), 'All hotels and inns must share one list');
 assert.deepEqual(hotelCards.map(card => new URL(card.querySelector('.button').href).hostname), [
-    'www.stonehousecourt.co.uk', 'thestroudcotswolds.co.uk', 'www.ihg.com', 'www.premierinn.com'
+    'www.stonehousecourt.co.uk', 'thestroudcotswolds.co.uk', 'www.travelodge.co.uk', 'www.ihg.com', 'www.premierinn.com'
 ]);
 
 for (const button of d.querySelectorAll('[data-stay-map]')) {

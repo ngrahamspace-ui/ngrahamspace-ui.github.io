@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {JSDOM} from 'jsdom';
-import {emptyState,mutate,statistics,STARTERS,MAINS,csv,applyResponse,matchGuestName,roster,normaliseMenu} from './wedding-model.mjs';
+import {emptyState,mutate,statistics,STARTERS,MAINS,csv,applyResponse,matchGuestName,roster,normaliseMenu,menuForGuest} from './wedding-model.mjs';
 import {createApplication} from '../supabase/functions/_shared/application.mjs';
 import {createClient as createPublicClient} from './wedding-client.mjs';
 
@@ -51,6 +51,12 @@ for(const id of ['g0','g3']){const before=state.guests.find(g=>g.id===id),after=
 assert.notEqual(soloState.guests[0].partyId,soloState.guests[3].partyId,'Moving several people to Solo gives each their own RSVP');
 assert.equal(mutate(soloState,{type:'make-solo',guestIds:['g0']}).state.parties.length,soloState.parties.length,'Already-solo guests keep their invitation');
 assert.throws(()=>mutate(state,{type:'make-solo',guestIds:['g0','g2']}),/active guests/);assert.throws(()=>mutate(state,{type:'make-solo',guestIds:['g0','g0']}),/Select guests/);assert.throws(()=>mutate(state,{type:'make-solo',guestIds:['missing']}),/active guests/);
+const deletedSolo=mutate(newcomers,{type:'delete-guest',id:'n'}).state;
+assert.equal(deletedSolo.guests.length,0);assert.equal(deletedSolo.parties.length,0,'Deleting a solo also removes their empty invitation');
+const deletedGrouped=mutate(state,{type:'delete-guest',id:'g3'}).state;
+assert.equal(deletedGrouped.guests.length,state.guests.length-1);assert.equal(deletedGrouped.parties.length,state.parties.length,'Other guests keep their invitation');
+assert.throws(()=>mutate(state,{type:'delete-guest',id:'missing'}),/no longer exists/);
+assert.throws(()=>applyResponse(soloState,soloState.guests[0].partyId,[{id:'g3',attendance:'declined'}],'solo@example.test',''),/invitation has changed/,'A solo invitation cannot submit another solo guest');
 assert(csv([['=SUM(1,2)','+1','@x','-5','safe,quoted']]).includes("'=SUM"),'Spreadsheet formula injection must be escaped');
 
 function memoryStore(initial){let current={state:structuredClone(initial),revision:0};const sessions=new Map(),activity=[],emails=[];
@@ -126,7 +132,7 @@ const w=dom.window;w.WEDDING_CONFIG={previewApi:'/__preview/api'};w.confirm=()=>
 const uiStore=memoryStore(fixture);const uiApi=createApplication({store:uiStore,authenticate:async()=>({id:'owner'}),origins:['http://127.0.0.1'],siteUrl:'http://127.0.0.1/'});
 w.fetch=(url,init)=>uiApi(new Request('http://127.0.0.1'+url,init));w.structuredClone=structuredClone;
 const clientSource=(await readFile(new URL('./wedding-client.mjs',import.meta.url),'utf8')).replace('export function createClient','function createClient');w.eval(clientSource+'\nwindow.createClient=createClient;');
-Object.assign(w,{emptyState,statistics,activeGuests:(await import('./wedding-model.mjs')).activeGuests,eligibleForSeat:(await import('./wedding-model.mjs')).eligibleForSeat,matchesFilter:(await import('./wedding-model.mjs')).matchesFilter,STARTERS,MAINS,WINES:(await import('./wedding-model.mjs')).WINES,CAPACITY:10,csv});
+Object.assign(w,{emptyState,statistics,activeGuests:(await import('./wedding-model.mjs')).activeGuests,eligibleForSeat:(await import('./wedding-model.mjs')).eligibleForSeat,matchesFilter:(await import('./wedding-model.mjs')).matchesFilter,STARTERS,MAINS,menuForGuest,WINES:(await import('./wedding-model.mjs')).WINES,CAPACITY:10,csv});
 const adminSource=(await readFile(new URL('./admin.mjs',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'');
 await w.eval('(async()=>{'+adminSource+'})()');
 const waitFor=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('UI did not reach expected state.');};
@@ -139,6 +145,18 @@ const partyGuestFilter=w.document.getElementById('partyGuestFilter');partyGuestF
 w.document.querySelector('[data-view=seating]').click();assert.equal(w.document.querySelectorAll('.table-card').length,11);assert.equal(w.document.querySelectorAll('.seat').length,110);
 const check=w.document.querySelector('[data-select=day]');check.checked=true;check.dispatchEvent(new w.Event('change',{bubbles:true}));w.document.querySelector('[data-action=seat-selected]').click();await waitFor(()=>w.document.querySelector('.seat-name')?.textContent.startsWith('Alex Example'));
 assert.equal((await uiStore.load()).state.guests.find(g=>g.id==='day').seat,1);
+w.document.querySelector('[data-view=parties]').click();
+w.document.getElementById('partyGuestFilter').value='solo';w.document.getElementById('partyGuestFilter').dispatchEvent(new w.Event('change',{bubbles:true}));
+w.document.querySelector('.solo-guest [data-edit-party]').click();
+assert.equal(w.document.getElementById('deleteRecord').textContent,'Delete guest');
+assert.equal(w.document.getElementById('deleteRecord').hidden,false);
+w.document.getElementById('deleteRecord').click();await waitFor(()=>!w.document.getElementById('editor').open);
+assert.equal((await uiStore.load()).state.guests.length,2,'Solo invitation editor deletes its guest directly');
+assert.equal(w.document.querySelectorAll('.solo-guest').length,0);
+w.document.querySelector('[data-view=guests]').click();w.document.querySelector('[data-edit-guest=day]').click();
+assert.equal(w.document.getElementById('deleteRecord').hidden,false);
+w.document.getElementById('deleteRecord').click();await waitFor(()=>!w.document.getElementById('editor').open);
+assert.deepEqual((await uiStore.load()).state.guests.map(g=>g.id),['evening'],'Guest deletion preserves companions');
 w.close();
 
 // Exercise the actual live household form, including an evening guest without meals.

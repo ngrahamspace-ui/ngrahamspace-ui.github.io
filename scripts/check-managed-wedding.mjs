@@ -66,14 +66,14 @@ db.close();console.log('Managed workspace: D1 transactions, authorization, RSVP 
 const {JSDOM}=await import('jsdom');
 const {assets}=await import(generated?'../worker/assets.mjs':'../.private/managed-wedding-admin/worker/assets.mjs');
 for(const [route,asset] of Object.entries(assets)){const response=await worker.fetch(new Request(origin+route,{headers:auth}),env,{});assert.equal(response.status,200);assert.equal(await response.text(),asset.body,`The build must preserve the browser module at ${route}`);}
-const {statistics,activeGuests,eligibleForSeat,matchesFilter,WINES,CAPACITY,csv}=await import(generated?'../worker/wedding-model.mjs':'./wedding-model.mjs');
+const {statistics,activeGuests,eligibleForSeat,matchesFilter,menuForGuest,WINES,CAPACITY,csv}=await import(generated?'../worker/wedding-model.mjs':'./wedding-model.mjs');
 const dom=new JSDOM(assets['/admin/'].body,{url:origin+'/admin/',runScripts:'outside-only'}),w=dom.window;
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
 w.structuredClone=structuredClone;w.WEDDING_CONFIG={managedApi:'/api'};
 let uiState=initial,uiRevision=1,failNext=false;
 w.fetch=async(url,options)=>{const body=JSON.parse(options.body);if(body.action==='admin-mutate'){if(failNext){failNext=false;return new Response('{"error":"Another admin changed these records. Refresh and try again.","conflict":true}',{status:409});}uiState=mutate(uiState,body.change).state;uiRevision++;}return new Response(JSON.stringify({state:uiState,revision:uiRevision,activity:[],emails:[],capabilities:{email:false}}));};
 w.eval(assets['/scripts/wedding-client.mjs'].body.replace('export function createClient','function createClient')+'\nwindow.createClient=createClient;');
-Object.assign(w,{emptyState,statistics,activeGuests,eligibleForSeat,matchesFilter,STARTERS,MAINS,WINES,CAPACITY,csv});
+Object.assign(w,{emptyState,statistics,activeGuests,eligibleForSeat,matchesFilter,STARTERS,MAINS,menuForGuest,WINES,CAPACITY,csv});
 await w.eval('(async()=>{'+assets['/scripts/admin.mjs'].body.replace(/^import .*;\n/gm,'')+'})()');
 assert.equal(w.document.getElementById('workspace').hidden,false);assert.equal(w.document.getElementById('login').hidden,true);
 w.document.getElementById('addGuest').click();const form=w.document.getElementById('editorForm');form.querySelector('[name=name]').value='Added in hosted admin';form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));

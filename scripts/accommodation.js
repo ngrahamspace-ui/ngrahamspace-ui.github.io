@@ -15,7 +15,7 @@ const accommodationGuideHTML = `
                     <div class="stay-map-heading"><p class="eyebrow">Explore the area</p><h3 id="stayMapHeading">Eastington &amp; nearby stays</h3><p id="stayMapStatus" role="status" aria-live="polite">Explore the map or choose a place from the list.</p></div>
                     <iframe id="stayMap" title="Interactive map of accommodation near Eastington Park" src="https://www.google.com/maps?q=accommodation+near+Eastington+Park+Gloucestershire&amp;z=12&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
                     <div class="stay-map-footer"><button type="button" class="text-link" id="showAllStays">Explore nearby stays</button><a id="openStayMap" class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=accommodation+near+Eastington+Park+Gloucestershire" target="_blank" rel="noopener">Open larger map</a></div>
-                    <div class="stay-booking-tip"><h4>A little booking advice</h4><p>Start with the hotel’s own website. If a comparison site shows no rooms, it’s worth checking directly with the hotel as well.</p><p>For holiday rentals, check the map, minimum stay, total cost and cancellation terms. Airbnb may suggest stays for different dates, so double-check <strong>8–9 June</strong> before booking.</p><p>If you’re moving to Eastington Park on Wednesday, check your Tuesday accommodation’s checkout time and allow time to get ready and travel to the church for <strong>12:15pm</strong>.</p></div>
+                    <div class="stay-booking-tip"><h4>A little booking advice</h4><p>Start with the hotel’s own website. If a comparison site shows no rooms, it’s worth checking directly with the hotel as well.</p><p>If you’re moving to Eastington Park on Wednesday, check your Tuesday accommodation’s checkout time and allow time to get ready and travel to the church for <strong>12:15pm</strong>.</p></div>
                 </div>
                 <div class="stay-list-panel">
                     <div class="stay-search" id="staySearch" aria-labelledby="staySearchTitle">
@@ -37,22 +37,24 @@ const accommodationGuideHTML = `
                             <img src="assets/stays/stroud-hotel.jpg" alt="A guest room at The Stroud Hotel" loading="lazy" width="600" height="450">
                             <div class="stay-card-copy"><p class="stay-category">Town-centre stay · Stroud</p><h3>The Stroud Hotel</h3><p>A hotel beside Stroud station, useful if you’re arriving by train. Check its own website for cosy rooms, family rooms and suites, then arrange transport to Eastington.</p><div class="stay-card-actions"><a class="button button--dark" href="https://thestroudcotswolds.co.uk/book-now/" target="_blank" rel="noopener">Check the hotel website</a><button type="button" class="text-link" data-stay-map="The Stroud Hotel, Station Road, Stroud GL5 3AP" data-stay-name="The Stroud Hotel" aria-controls="stayMap">Show on map</button><a class="stay-official" href="tel:+441453703366">Call the hotel</a></div></div>
                         </article>
+                        <article class="stay-card stay-card--text">
+                            <div class="stay-card-copy"><p class="stay-category">Hotel stay &middot; Eastington / Stonehouse</p><h3>Travelodge Stonehouse</h3><p>On the A419 near M5 Junction 13, with double and family rooms. Limited free parking is available on a first-come, first-served basis. Check your dates and room options directly with Travelodge.</p><div class="stay-card-actions"><a class="button button--dark" href="https://www.travelodge.co.uk/hotels/99/Stonehouse-hotel" target="_blank" rel="noopener">Check Travelodge</a><button type="button" class="text-link" data-stay-map="Travelodge Stonehouse, A419 Eastington, Nr Stroud GL10 3SQ" data-stay-name="Travelodge Stonehouse" aria-controls="stayMap">Show on map</button></div></div>
+                        </article>
                         <article class="stay-card">
                             <img src="assets/stays/holiday-inn-express.jpg" alt="Holiday Inn Express Gloucester – South" loading="lazy" width="600" height="450">
                             <div class="stay-card-copy"><p class="stay-category">Hotel stay · Gloucester South</p><h3>Holiday Inn Express Gloucester – South</h3><p>A hotel near M5 Junction 12, with breakfast and parking included. Allow for a drive or prebooked taxi to Eastington. Check dates and room types directly with IHG.</p><div class="stay-card-actions"><a class="button button--dark" href="https://www.ihg.com/holidayinnexpress/hotels/gb/en/gloucester/glcuk/hoteldetail" target="_blank" rel="noopener">Check directly with IHG</a><button type="button" class="text-link" data-stay-map="Holiday Inn Express Gloucester South, Waterwells Business Park, Quedgeley GL2 2AB" data-stay-name="Holiday Inn Express Gloucester – South" aria-controls="stayMap">Show on map</button></div></div>
                         </article>
                         <article class="stay-card stay-card--text"><div class="stay-card-copy"><p class="stay-category">Hotel stay · Stroud</p><h3>Premier Inn Stroud</h3><p>A straightforward overnight option with free parking. Book through Premier Inn’s own website. The hotel currently advises that all rooms are reached by stairs, so check with them first if step-free access is important.</p><div class="stay-card-actions"><a class="button button--dark" href="https://www.premierinn.com/gb/en/hotels/england/gloucestershire/stroud/stroud.html" target="_blank" rel="noopener">Check Premier Inn</a><button type="button" class="text-link" data-stay-map="Premier Inn Stroud hotel, Stratford Road, Stroud GL5 4AF" data-stay-name="Premier Inn Stroud" aria-controls="stayMap">Show on map</button></div></div></article>
                     </div>
-                    <p class="stay-availability-note">Checked 20 December 2026 for <strong>8–9 June 2027, two adults</strong>: the four hotel websites showed rooms or rates, and Airbnb showed stays in the surrounding area. Availability can change; please confirm your exact dates, guest numbers and booking terms before reserving.</p>
                 </div>
             </div>`;
 
 document.addEventListener("DOMContentLoaded", () => {
     const section = document.getElementById("accommodation");
     if (!section) return;
-    if (section.dataset.stayGuide !== "night-before-links-2027") {
+    if (section.dataset.stayGuide !== "night-before-travelodge-2027") {
         section.innerHTML = accommodationGuideHTML;
-        section.dataset.stayGuide = "night-before-links-2027";
+        section.dataset.stayGuide = "night-before-travelodge-2027";
     }
     document.querySelectorAll("#questions details").forEach(details => {
         if (details.querySelector("summary")?.textContent === "Where can I stay?") {

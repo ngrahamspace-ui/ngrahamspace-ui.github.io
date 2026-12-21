@@ -71,7 +71,7 @@ export function createApplication({store,authenticate,origins,siteUrl,emailConfi
                     return respond({confirmationRequired:true,matchedName:matches[0].name,confirmationToken:raw});
                 }
                 const raw=token();await store.addSession({tokenHash:await hash(raw),partyId:party.id,roster:guests,kind:'initial',expires:new Date(Math.min(now()+30*60*1000,RSVP_CLOSES_AT)).toISOString()});
-                return respond({title:party.name,guests,token:raw});
+                return respond({title:party.name,guests:guests.map(g=>({...g,age:snapshot.state.guests.find(member=>member.id===g.id).age||'adult'})),token:raw});
             }
             if(action==='guest-manage'||action==='guest-submit'){
                 if(typeof body.token!=='string'||body.token.length>150)throw Error('Your RSVP link has expired. Please find your invitation again.');
@@ -83,7 +83,7 @@ export function createApplication({store,authenticate,origins,siteUrl,emailConfi
                 if(!party?.confirmed||JSON.stringify(members)!==JSON.stringify(session.roster))return respond({error:'Your invitation has changed. Please contact Nick or Belinda for an updated invitation.'},409);
                 if(action==='guest-manage'){
                     if(session.kind!=='manage')return respond({error:'Use your private amendment link.'},403);
-                    return respond({title:party.name,guests:members.map(g=>({...g,...Object.fromEntries(['attendance','starter','main','wine','needs'].map(k=>[k,snapshot.state.guests.find(x=>x.id===g.id)[k]]))})),email:party.email,song:party.song||'',token:body.token});
+                    return respond({title:party.name,guests:members.map(g=>({...g,...Object.fromEntries(['age','attendance','starter','main','wine','needs'].map(k=>[k,snapshot.state.guests.find(x=>x.id===g.id)[k]]))})),email:party.email,song:party.song||'',token:body.token});
                 }
                 if(session.kind==='initial'&&snapshot.state.guests.some(g=>!g.archived&&g.partyId===party.id&&g.attendance!=='pending'))return respond({error:'This invitation has already replied. Please use your latest private amendment link.'},409);
                 const next=applyResponse(snapshot.state,party.id,body.answers,body.email,body.song);

@@ -64,12 +64,35 @@ for (const hash of ['#rsvp', '#rsvp-edit=example-private-link', '#accommodation'
     assert(s.get('invitationEntry').hidden);
     assert(!s.get('weddingContent').inert);
     assert.equal(s.w.location.hash, hash, 'Preserve deep links and private amendment links');
+    s.get('householdEmail').value = 'preview@example.invalid';
+    for (let repeat = 0; repeat < 3; repeat++) {
+        assert(!s.get('viewInvitation').hidden);
+        s.get('viewInvitation').click();
+        assert(!s.get('invitationEntry').hidden);
+        assert(s.get('viewInvitation').hidden);
+        assert(s.get('weddingContent').inert);
+        assert(!s.get('invitationEntry').inert);
+        assert(!s.get('invitationCard').disabled && !s.get('openInvitation').disabled);
+        assert(!s.get('invitationEntry').classList.contains('is-opening'));
+        assert.equal(s.d.activeElement.id, 'invitationCard');
+        s.get('openInvitation').click(); s.tick(); s.tick();
+        assert(s.get('invitationEntry').hidden);
+        assert(!s.get('weddingContent').inert);
+        assert.equal(s.get('householdEmail').value, 'preview@example.invalid', 'Revisiting the invitation preserves unfinished form entries');
+        assert.equal(s.w.location.hash, hash, 'Revisiting preserves amendment links');
+    }
     s.dom.window.close();
 }
+const revisit = screen({ reduced: true });
+revisit.get('openInvitation').click(); revisit.get('viewInvitation').click(); revisit.get('invitationCard').click();
+assert(revisit.get('invitationEntry').hidden);
+assert.equal(revisit.delays.length, 0);
+revisit.dom.window.close();
 const noJS = screen({ javascript: false });
 assert(noJS.get('invitationEntry').hidden, 'Without JavaScript the site must be readable immediately');
 assert(!noJS.get('weddingContent').hasAttribute('inert'));
 assert(!noJS.d.documentElement.classList.contains('invitation-pending'));
+assert(noJS.get('viewInvitation').hidden, 'Do not show an inactive return control without JavaScript');
 const ids = [...noJS.d.querySelectorAll('[id]')].map(element => element.id);
 assert.equal(ids.length, new Set(ids).size, 'No duplicate IDs');
 for (const element of noJS.d.querySelectorAll('[aria-controls], [aria-labelledby]')) {
@@ -79,4 +102,4 @@ for (const element of noJS.d.querySelectorAll('[aria-controls], [aria-labelledby
 }
 for (const image of noJS.d.querySelectorAll('.invitation-entry img')) assert(existsSync(decodeURIComponent(image.getAttribute('src'))));
 noJS.dom.window.close();
-console.log('PASS: single-click card and button; duplicate activation; focus and inert state; reduced motion; deep links; no-JavaScript fallback; artwork and labels.');
+console.log('PASS: single-click card and button; repeated invitation return/reopening; form and amendment-link preservation; focus and inert state; reduced motion; deep links; no-JavaScript fallback; artwork and labels.');

@@ -1,4 +1,12 @@
 /* Printed stationery: watercolour, bronze ink and a translucent vellum band. */
+.invitation-return { position: fixed; z-index: 90; right: max(20px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 5px; padding: 8px 12px; border: 0; color: #8d672d; background: #f7f3ecf5; border-radius: 4px; box-shadow: 0 5px 24px #26372c24; cursor: pointer; }
+.invitation-return[hidden] { display: none; }
+.invitation-return__envelope { width: 76px; height: auto; transition: transform .2s ease; }
+.invitation-return > span { color: #26372c; font: 500 14px/1.4 "Cormorant Garamond", Georgia, serif; }
+.invitation-return:hover .invitation-return__envelope { transform: translateY(-3px) rotate(-4deg); }
+.invitation-return:focus-visible { outline: 2px solid #8d672d; outline-offset: 4px; }
+@media (max-width: 700px) { .invitation-return { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); padding: 7px 9px; } .invitation-return__envelope { width: 58px; } }
+@media (prefers-reduced-motion: reduce) { .invitation-return__envelope { transition: none; } .invitation-return:hover .invitation-return__envelope { transform: none; } }
 .invitation-entry { --entry-paper: #f7f5ef; --entry-ink: #41483c; --entry-bronze: #8d672d; --entry-serif: "Cormorant Garamond", Georgia, serif; --entry-sans: "Montserrat", Arial, sans-serif; position: relative; isolation: isolate; min-height: 100svh; padding: 30px clamp(24px, 6vw, 100px) 22px; display: flex; flex-direction: column; overflow: clip; color: var(--entry-ink); background: var(--entry-paper); font: 18px/1.5 var(--entry-serif); }
 .invitation-entry[hidden] { display: none; }
 .invitation-entry *, .invitation-entry *::before, .invitation-entry *::after { box-sizing: border-box; }

@@ -12,13 +12,26 @@ document.addEventListener("DOMContentLoaded", () => {
     if (amendmentFaq) amendmentFaq.querySelector('p').textContent = amendmentHelp;
     // Upgrade the menu in previously generated invitation pages after normal unlock.
     const mainUpdates = [
-        ["10-hour slow-braised shin of beef", "Slow cooked blade of beef", "Creamed potatoes, savoy cabbage, bacon, wild mushrooms and braising jus"],
-        ["Sea bass fillet", "Pan roasted salmon fillet", "Crushed new potatoes, fine green beans, lemon and chive cream sauce"]
+        ["10-hour slow-braised shin of beef", "Slow cooked blade of beef", "Creamed potatoes, savoy cabbage, mushrooms and braising jus"],
+        ["Sea bass fillet", "Pan roasted salmon fillet", "Crushed new potatoes, fine green beans, lemon and chive cream sauce"],
+        ["Chargrilled cauliflower steak", "Chargrilled cauliflower steak", "Parmesan cheese crumb, warm garlic butter beans and parsley oil (V, VGO)"]
     ];
     document.getElementById("guestMealTemplate")?.content.querySelectorAll('[data-guest-field="main"] option').forEach(option => {
         const update = mainUpdates.find(([previous, current]) => option.value === previous || option.value === current);
-        if (update) { option.value = update[1]; option.textContent = update[1]; option.dataset.description = update[2]; }
+        if (update) { option.value = update[1]; option.textContent = `${update[1]}, ${update[2][0].toLowerCase()}${update[2].slice(1)}`; option.dataset.description = update[2]; }
     });
+    const dessertMenu = '<strong>Trio of desserts</strong><ul><li>Eton mess.</li><li>Warm chocolate brownie, golden syrup marshmallow, salted caramel sauce and orange salad.</li><li>Madagascan vanilla cheesecake, fresh summer berry compote.</li></ul><p>No selection needed.</p>';
+    const childMenu = {
+        starter: ['Melon boat (V)', 'Dough balls with garlic butter (V)'],
+        main: ['Chicken goujons with chips and salad', 'Cheese & tomato pizza and chips (V)']
+    };
+    const dessertNote = document.getElementById("guestMealTemplate")?.content.querySelector('.dessert-note');
+    if (dessertNote) {
+        const dessert = document.createElement('div');
+        dessert.className = 'dessert-note';
+        dessert.innerHTML = dessertMenu;
+        dessertNote.replaceWith(dessert);
+    }
     const config = window.WEDDING_CONFIG || {};
     const localBackend = config.previewApi && ["localhost", "127.0.0.1"].includes(location.hostname);
     const live = !!(config.managedApi || localBackend || (config.supabaseUrl && config.publishableKey));
@@ -216,12 +229,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const starter = card.querySelector('[data-guest-field="starter"]');
         const main = card.querySelector('[data-guest-field="main"]');
         const evening = live && invitation.guestRecords?.[cards.indexOf(card)]?.event === "evening";
+        const child = invitation.guestRecords?.[cards.indexOf(card)]?.age === "child";
         card.querySelectorAll(".meal-select-field, .menu-field, .dessert-note").forEach(item => { item.hidden = !!evening; });
+        card.querySelector('.menu-field').hidden = !!evening || child;
+        card.querySelectorAll('[data-guest-field="wine"]').forEach(input => { input.disabled = !!evening || child; if (child) input.checked = false; });
         [starter, main].forEach(select => {
             select.required = accepting && !evening;
             select.disabled = !!evening;
             const description = card.querySelector(`[data-description="${select.dataset.guestField}"]`);
-            description.textContent = select.selectedOptions[0]?.dataset.description || `Choose a ${select.dataset.guestField === "starter" ? "starter" : "main"} to see the dish details.`;
+            const selected = select.selectedOptions[0];
+            description.textContent = selected?.dataset.description
+                ? (select.dataset.guestField === "main" ? selected.textContent : selected.dataset.description)
+                : `Choose a ${select.dataset.guestField === "starter" ? "starter" : "main"} to see the dish details.`;
         });
         card.querySelector(".guest-response-status").textContent = accepting && evening ? "Attending in the evening" : accepting
             ? (starter.value && main.value ? "Attending · Menu selected" : "Attending · Choose a menu")
@@ -271,6 +290,22 @@ document.addEventListener("DOMContentLoaded", () => {
             meals.hidden = true;
             meals.append(element("legend", "visually-hidden", `${name}’s meal and dietary choices`));
             meals.append(document.getElementById("guestMealTemplate").content.cloneNode(true));
+            const child = invitation.guestRecords?.[index]?.age === 'child';
+            if (child) {
+                heading.append(element('small', 'guest-menu-type', "Children’s menu"));
+                for (const [kind, dishes] of Object.entries(childMenu)) {
+                    const select = meals.querySelector(`[data-guest-field="${kind}"]`);
+                    const placeholder = element('option', '', `Choose your ${kind}`);
+                    placeholder.value = '';
+                    select.replaceChildren(placeholder, ...dishes.map(dish => {
+                        const option = element('option', '', dish);
+                        option.value = dish;
+                        option.dataset.description = dish;
+                        return option;
+                    }));
+                }
+                meals.querySelector('.dessert-note').replaceChildren(element('strong', '', 'Dessert'), element('p', '', 'Ice cream. No selection needed.'));
+            }
             meals.querySelectorAll("[data-guest-field]").forEach((control, controlIndex) => {
                 const kind = control.dataset.guestField;
                 control.id = `guest-${index}-${kind}-${controlIndex}`;
@@ -370,9 +405,10 @@ document.addEventListener("DOMContentLoaded", () => {
             name: invitation.guests[index], attendance,
             id: invitation.guestRecords?.[index]?.id,
             evening: live && invitation.guestRecords[index].event === "evening",
+            child: invitation.guestRecords?.[index]?.age === "child",
             starter: dining ? card.querySelector('[data-guest-field="starter"]').value : "",
             main: dining ? card.querySelector('[data-guest-field="main"]').value : "",
-            wine: dining ? [...card.querySelectorAll('[data-guest-field="wine"]:checked')].map(control => control.value) : [],
+            wine: dining && invitation.guestRecords?.[index]?.age !== "child" ? [...card.querySelectorAll('[data-guest-field="wine"]:checked')].map(control => control.value) : [],
             diet: accepting ? card.querySelector('[data-guest-field="diet"]').value.trim() : ""
         };
     });
@@ -389,7 +425,11 @@ document.addEventListener("DOMContentLoaded", () => {
             item.append(element("h4", "", guest.name), element("p", "", guest.attendance));
             if (guest.attendance === "Joyfully accept") {
                 if (guest.evening) item.append(element("p", "", "Evening invitation"));
-                else item.append(element("p", "", `Starter: ${guest.starter}`), element("p", "", `Main: ${guest.main}`), element("p", "", `Wine: ${guest.wine.join(", ") || "None selected"}`));
+                else {
+                    item.append(element("p", "", `Starter: ${guest.starter}`), element("p", "", `Main: ${guest.main}`));
+                    if (guest.child) item.append(element('p', '', 'Dessert: Ice cream'));
+                    else item.append(element("p", "", `Wine: ${guest.wine.join(", ") || "None selected"}`));
+                }
                 if (guest.diet) item.append(element("p", "", `Guest needs: ${guest.diet}`));
             }
             target.append(item);
