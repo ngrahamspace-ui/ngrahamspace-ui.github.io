@@ -1,4 +1,5 @@
 import {emptyState,mutate,normalise,matchGuestName,roster,applyResponse,normaliseMenu,RSVP_CLOSES_AT,RSVP_DEADLINE_LABEL,RSVP_CLOSED_MESSAGE,rsvpIsClosed} from '../../../scripts/wedding-model.mjs';
+import {confirmationEmail} from './confirmation-email.mjs';
 const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(n=>n.toString(16).padStart(2,'0')).join('');
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const safeError=error=>error instanceof Error?error.message:'Unable to save. Please try again.';
@@ -91,8 +92,8 @@ export function createApplication({store,authenticate,origins,siteUrl,emailConfi
                 const nextSession={tokenHash:await hash(raw),partyId:party.id,roster:members,kind:'manage',expires:new Date(RSVP_CLOSES_AT).toISOString()};
                 const attendees=body.answers.filter(a=>a.attendance==='accepted').length;
                 const summary=`${party.name}: ${attendees} attending, ${members.length-attendees} declining`;
-                const details=members.map(g=>{const a=body.answers.find(a=>a.id===g.id);return `${g.name}: ${a.attendance}${a.attendance==='accepted'&&g.event==='day'?`\nStarter: ${a.starter}\nMain: ${a.main}`:''}`;}).join('\n\n');
-                const outbox=[{id:crypto.randomUUID(),recipient:body.email,kind:'confirmation',message:{to:[body.email],subject:'Your RSVP for Nick & Belinda',text:`Thank you for your RSVP.\n\n${details}\n\nKeep this private link to amend your reply through ${RSVP_DEADLINE_LABEL} (UK time). It will close after that date:\n${manageUrl.href}`}}];
+                const confirmation=confirmationEmail({guests:next.guests.filter(g=>members.some(member=>member.id===g.id)),song:next.parties.find(p=>p.id===party.id).song,manageUrl:manageUrl.href,deadline:RSVP_DEADLINE_LABEL,amended:session.kind==='manage'});
+                const outbox=[{id:crypto.randomUUID(),recipient:body.email,kind:'confirmation',message:{to:[body.email],...confirmation}}];
                 for(const recipient of adminRecipients)outbox.push({id:crypto.randomUUID(),recipient,kind:'admin',message:{to:[recipient],subject:`Wedding RSVP: ${party.name}`,text:`${summary}\n\nOpen the admin dashboard to review the response.`}});
                 if(rsvpIsClosed(now()))return closed();
                 const revision=await store.commit({expected:snapshot.revision,state:next,summary,actor:'Guest RSVP',kind:'rsvp',consumeToken:tokenHash,nextSession,outbox,deadlineAt:RSVP_CLOSES_AT});

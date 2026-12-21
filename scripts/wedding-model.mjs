@@ -1,11 +1,11 @@
 export const STARTERS = ['Winter squash soup', 'Smoked salmon and prawn mousse', 'Warm Asian duck salad'];
-export const MAINS = ['Slow cooked blade of beef', 'Pan roasted salmon fillet', 'Chargrilled cauliflower steak'];
+export const MAINS = ['Slow cooked blade of beef', 'Pan roasted salmon fillet', 'Falafel and polenta burger'];
 export const CHILD_STARTERS = ['Melon boat (V)', 'Dough balls with garlic butter (V)'];
 export const CHILD_MAINS = ['Chicken goujons with chips and salad', 'Cheese & tomato pizza and chips (V)'];
 export const menuForGuest = guest => guest.age === 'child'
     ? {starters:CHILD_STARTERS,mains:CHILD_MAINS,dessert:'Ice cream'}
     : {starters:STARTERS,mains:MAINS,dessert:'Trio of desserts'};
-const previousMains = {'10-hour slow-braised shin of beef': MAINS[0], 'Sea bass fillet': MAINS[1]};
+const previousMains = {'10-hour slow-braised shin of beef': MAINS[0], 'Sea bass fillet': MAINS[1], 'Chargrilled cauliflower steak': MAINS[2]};
 export const canonicalMain = value => previousMains[value] || value;
 export function normaliseMenu(state) {
     let changed=false;

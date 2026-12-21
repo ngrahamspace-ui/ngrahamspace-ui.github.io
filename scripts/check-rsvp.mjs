@@ -6,7 +6,7 @@ import { MAINS } from './wedding-model.mjs';
 const html = readFileSync('_preview/index.html', 'utf8');
 const staticMains=JSDOM.fragment(html).querySelector('#guestMealTemplate').content.querySelector('[data-guest-field="main"]');
 assert.deepEqual([...staticMains.options].slice(1).map(option=>option.value), MAINS);
-const legacyHtml=html.replaceAll('Slow cooked blade of beef','10-hour slow-braised shin of beef').replaceAll('Pan roasted salmon fillet','Sea bass fillet').replace('Creamed potatoes, savoy cabbage, mushrooms and braising jus','Previous beef description').replace('Crushed new potatoes, fine green beans, lemon and chive cream sauce','Previous fish description');
+const legacyHtml=html.replaceAll('Slow cooked blade of beef','10-hour slow-braised shin of beef').replaceAll('Pan roasted salmon fillet','Sea bass fillet').replaceAll('Falafel and polenta burger','Chargrilled cauliflower steak').replace('Creamed potatoes, savoy cabbage, mushrooms and braising jus','Previous beef description').replace('Crushed new potatoes, fine green beans, lemon and chive cream sauce','Previous fish description').replace('Charcoal burger bun, caramelised onions, spiced tomato relish, baby gem and wedges','Previous vegetarian description');
 const dom = new JSDOM(legacyHtml, { url: 'https://nickandbelinda.com/', runScripts: 'outside-only' });
 const w = dom.window;
 await new Promise(resolve => w.addEventListener('load', resolve));
@@ -19,6 +19,7 @@ const updatedMains=d.getElementById('guestMealTemplate').content.querySelector('
 assert.deepEqual([...updatedMains.options].slice(1).map(option=>option.value), MAINS, 'Previously generated pages must receive the current main courses');
 assert.equal(updatedMains.options[1].dataset.description,'Creamed potatoes, savoy cabbage, mushrooms and braising jus');
 assert.equal(updatedMains.options[2].dataset.description,'Crushed new potatoes, fine green beans, lemon and chive cream sauce');
+assert.equal(updatedMains.options[3].dataset.description,'Charcoal burger bun, caramelised onions, spiced tomato relish, baby gem and wedges');
 const click = id => d.getElementById(id).click();
 const change = control => control.dispatchEvent(new w.Event('change', { bubbles: true }));
 const cards = () => [...d.querySelectorAll('.household-guest')];

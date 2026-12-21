@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const mainUpdates = [
         ["10-hour slow-braised shin of beef", "Slow cooked blade of beef", "Creamed potatoes, savoy cabbage, mushrooms and braising jus"],
         ["Sea bass fillet", "Pan roasted salmon fillet", "Crushed new potatoes, fine green beans, lemon and chive cream sauce"],
-        ["Chargrilled cauliflower steak", "Chargrilled cauliflower steak", "Parmesan cheese crumb, warm garlic butter beans and parsley oil (V, VGO)"]
+        ["Chargrilled cauliflower steak", "Falafel and polenta burger", "Charcoal burger bun, caramelised onions, spiced tomato relish, baby gem and wedges"]
     ];
     document.getElementById("guestMealTemplate")?.content.querySelectorAll('[data-guest-field="main"] option').forEach(option => {
         const update = mainUpdates.find(([previous, current]) => option.value === previous || option.value === current);

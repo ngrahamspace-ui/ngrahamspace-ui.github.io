@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {JSDOM} from 'jsdom';
+import {confirmationEmail} from '../supabase/functions/_shared/confirmation-email.mjs';
+
+const page=new JSDOM(await readFile(new URL('../index.html',import.meta.url),'utf8'));
+const mealTemplate=page.window.document.querySelector('#guestMealTemplate').content;
+const base={guests:[{name:'Alex Example',attendance:'accepted',event:'day',starter:'Winter squash soup',main:'Slow cooked blade of beef',wine:['Red'],needs:'Vegetarian alternative requested'}],song:'Your favourite song',manageUrl:'https://wedding.example/#rsvp-edit=preview-only',deadline:'28 February 2027'};
+const message=confirmationEmail(base);
+const doc=new JSDOM(message.html).window.document;
+assert.equal(doc.querySelector('a').href,base.manageUrl);
+assert.equal(doc.querySelector('a').textContent,'Amend your RSVP');
+assert(message.text.includes(base.manageUrl));
+assert(message.text.includes(base.deadline));
+assert(message.text.includes('Song suggestion: '+base.song));
+assert(message.text.includes('Wine: Red'));
+assert(doc.body.textContent.includes('Song suggestion: '+base.song));
+assert(doc.body.textContent.includes('Wine: Red'));
+for(const option of mealTemplate.querySelectorAll('option[data-description]')){
+    const sample=confirmationEmail({...base,guests:[{...base.guests[0],starter:option.value,main:option.value}]});
+    assert(sample.text.includes(option.dataset.description),`Full description for ${option.value}`);
+    assert(new JSDOM(sample.html).window.document.body.textContent.includes(option.dataset.description));
+}
+for(const dessert of mealTemplate.querySelectorAll('.dessert-note li'))assert(message.text.includes(dessert.textContent));
+const child=confirmationEmail({...base,guests:[{...base.guests[0],age:'child',starter:'Melon boat (V)',main:'Fish fingers'}]});
+assert(child.text.includes('Dessert: Ice cream'));assert(!child.text.includes('Trio of desserts'));assert(!child.text.includes('Wine:'));
+const declined=confirmationEmail({...base,guests:[{...base.guests[0],attendance:'declined'}],song:''});
+assert(declined.text.includes('Unable to attend'));assert(!declined.text.includes('Starter:'));assert(!declined.text.includes('so pleased'));
+const evening=confirmationEmail({...base,guests:[{...base.guests[0],event:'evening'}]});
+assert(evening.text.includes('Evening invitation'));assert(!evening.text.includes('Starter:'));
+const updated=confirmationEmail({...base,amended:true,manageUrl:base.manageUrl+'-new'});
+assert(updated.subject.includes('updated'));assert(updated.html.includes(base.manageUrl+'-new'));
+const unsafe='<img src=x onerror="alert(1)"> & guest';
+const escaped=confirmationEmail({...base,guests:[{...base.guests[0],name:unsafe,needs:unsafe}],song:unsafe});
+const safeDoc=new JSDOM(escaped.html).window.document;
+assert(!safeDoc.querySelector('img,script'));assert(safeDoc.body.textContent.includes(unsafe));
+await mkdir(new URL('../output/email-preview/',import.meta.url),{recursive:true});
+await writeFile(new URL('../output/email-preview/rsvp-confirmation.html',import.meta.url),message.html);
+await writeFile(new URL('../output/email-preview/rsvp-confirmation.txt',import.meta.url),message.text);
+console.log('PASS: confirmation HTML and text, amendment link, menu descriptions match the website, desserts, child/evening/declined replies and escaped guest content.');

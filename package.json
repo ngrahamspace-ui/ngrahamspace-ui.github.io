@@ -5,7 +5,7 @@
     "build:preview": "node scripts/lock-site.mjs",
     "test:preview": "node scripts/lock-site.mjs && node scripts/check-preview.mjs",
     "dev:admin": "node scripts/admin-preview.mjs",
-    "test": "node scripts/check-rsvp.mjs && node scripts/check-rsvp-report.mjs && node scripts/check-accommodation.mjs && node scripts/check-site.mjs && node scripts/check-admin.mjs && node scripts/check-children.mjs",
+    "test": "node scripts/check-rsvp.mjs && node scripts/check-rsvp-report.mjs && node scripts/check-accommodation.mjs && node scripts/check-site.mjs && node scripts/check-admin.mjs && node scripts/check-children.mjs && node scripts/check-confirmation-email.mjs",
     "test:admin": "node scripts/check-admin.mjs",
     "build:managed": "node scripts/build-managed-wedding.mjs",
     "test:managed": "node scripts/build-managed-wedding.mjs && node scripts/check-managed-wedding.mjs"
