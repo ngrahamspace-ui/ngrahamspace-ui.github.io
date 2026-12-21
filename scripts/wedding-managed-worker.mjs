@@ -13,7 +13,7 @@ export default {async fetch(request,env,ctx){
     if(url.pathname==='/api'){
         const authenticated=user;
         const store=createD1Store(env.DB,async id=>!!authenticated&&authenticated.id===id);
-        return createApplication({store,authenticate:async()=>authenticated,origins:[url.origin,'https://nickandbelinda.com','https://www.nickandbelinda.com','https://ngrahamspace-ui.github.io','http://127.0.0.1:4173','http://localhost:4173'],siteUrl:'https://nickandbelinda.com/',emailConfig:null,schedule:promise=>ctx.waitUntil(promise)})(request);
+        return createApplication({store,authenticate:async()=>authenticated,origins:[url.origin,'https://nickandbelinda.com','https://www.nickandbelinda.com','https://ngrahamspace-ui.github.io','http://127.0.0.1:4173','http://localhost:4173'],siteUrl:'https://nickandbelinda.com/',emailConfig:{apiKey:env.RESEND_API_KEY,from:env.RESEND_FROM,admin:(env.WEDDING_NOTIFICATION_EMAILS||'').split(',').map(value=>value.trim()).filter(Boolean),sendAfter:env.WEDDING_EMAIL_ENABLED_AT},schedule:promise=>ctx.waitUntil(promise)})(request);
     }
     if(url.pathname==='/'||url.pathname==='/admin')return Response.redirect(url.origin+'/admin/',302);
     if(url.pathname==='/admin/'||url.pathname==='/admin/index.html'){

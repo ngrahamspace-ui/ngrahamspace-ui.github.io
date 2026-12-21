@@ -33,9 +33,9 @@ The service rate-limits public requests in the database. Admin routes require a 
 
 ## Notifications
 
-Dashboard activity works without an email account or email-service setup. Automatic Gmail emails are **off**. Guest confirmation messages are retained in a queue, but are not delivered. Guests can save the amendment link on the success screen. No Gmail inbox access, reminders or email sending is enabled.
+Automatic RSVP emails are enabled through Resend using the verified sending domain `mail.nickandbelinda.com`. New guest submissions and amendments queue a confirmation with the latest private amendment link and a notification to the configured Gmail `+RSVP` recipient. The backup recipient is not enabled. No Gmail inbox access or reminders are configured.
 
-If email delivery is added later, use a verified sending service. The requested Gmail `+RSVP` notification alias and backup recipient are recorded privately. This is optional and does not affect saving responses or dashboard statistics.
+Delivery settings are server secrets: `RESEND_API_KEY`, `RESEND_FROM`, `WEDDING_NOTIFICATION_EMAILS` and `WEDDING_EMAIL_ENABLED_AT`. Messages queued before delivery was enabled remain unsent. Failed deliveries remain visible in Activity and can be retried. Responses and dashboard totals are saved before email delivery, so an email failure cannot erase an RSVP. Guests should still save their amendment link from the success screen.
 
 ## Local preview
 
@@ -52,4 +52,4 @@ The managed Site has project ID `appgprj_6b27297a49888191aed5b8ba4ac5d06b`. Its 
 
 The database schema lives in ordered, immutable migrations under the managed checkout's `drizzle/` directory. Add migrations for later schema changes. Guest records are stored in the hosted database, not in source code. The temporary initial-import credential is removed after setup.
 
-Run `npm.cmd test` for the wedding website and RSVP/admin checks, and `npm.cmd run test:managed` for D1 transaction, authorization and hosted UI checks. Hosted verification also exercised a saved guest RSVP, dashboard activity and anonymous admin rejection. No actual email delivery was tested or enabled.
+Run `npm.cmd test` for the wedding website and RSVP/admin checks, and `npm.cmd run test:managed` for D1 transaction, authorization and hosted UI checks. Hosted verification also exercised a saved guest RSVP, dashboard activity and anonymous admin rejection. Resend accepted a setup test addressed to the configured Gmail +RSVP recipient; inbox placement must be checked by the recipient.

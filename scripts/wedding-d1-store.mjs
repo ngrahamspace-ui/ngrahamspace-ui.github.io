@@ -27,7 +27,7 @@ export function createD1Store(db,isAdmin=async()=>false){
         async addSession(session){await sql('INSERT INTO sessions(token_hash,payload,consumed) VALUES(?,?,0)',session.tokenHash,JSON.stringify(session)).run();},
         async session(key){const row=await sql('SELECT payload,consumed FROM sessions WHERE token_hash=?',key).first();return row?{...JSON.parse(row.payload),consumed:!!row.consumed}:null;},
         async rateLimit(key,limit){const now=Date.now();const row=await sql('INSERT INTO rates(key,start,attempts) VALUES(?,?,1) ON CONFLICT(key) DO UPDATE SET start=CASE WHEN rates.start<? THEN excluded.start ELSE rates.start END,attempts=CASE WHEN rates.start<? THEN 1 ELSE rates.attempts+1 END RETURNING attempts',key,now,now-3600000,now-3600000).first();return row.attempts<=limit;},
-        async claimEmails(){const now=Date.now();const r=await sql("UPDATE outbox SET status='sending',claimed_at=? WHERE id IN (SELECT id FROM outbox WHERE status IN ('queued','failed') OR (status='sending' AND claimed_at<?) LIMIT 10) RETURNING *",now,now-300000).all();return r.results.map(x=>({...x,message:JSON.parse(x.message)}));},
+        async claimEmails(since=''){const now=Date.now();const r=await sql("UPDATE outbox SET status='sending',claimed_at=? WHERE id IN (SELECT id FROM outbox WHERE created_at>=? AND (status IN ('queued','failed') OR (status='sending' AND claimed_at<?)) LIMIT 10) RETURNING *",now,since,now-300000).all();return r.results.map(x=>({...x,message:JSON.parse(x.message)}));},
         async emailResult(id,status,providerId,error){await sql('UPDATE outbox SET status=?,provider_id=?,error=?,claimed_at=NULL WHERE id=?',status,providerId,error,id).run();}
     };
 }

@@ -28,6 +28,11 @@ assert.equal(identity(new Request(origin,{headers:auth}),env).id,'owner');
 assert.equal(identity(new Request(origin,{headers:{...auth,'oai-authenticated-user-email':'other@example.test'}}),env),null);
 assert.equal((await call('admin-load')).status,401);
 assert.equal((await call('admin-load',{},auth)).status,200);
+assert.equal((await (await call('admin-load',{},auth)).json()).capabilities.email,false);
+Object.assign(env,{RESEND_API_KEY:'test-only',RESEND_FROM:'Wedding <test@example.test>',WEDDING_NOTIFICATION_EMAILS:'owner@example.test'});
+assert.equal((await (await call('admin-load',{},auth)).json()).capabilities.email,true,'Hosted email reads its server configuration');
+delete env.RESEND_API_KEY;delete env.RESEND_FROM;delete env.WEDDING_NOTIFICATION_EMAILS;
+
 assert.equal((await call('admin-load',{}, {'X-Wedding-Admin':'1'})).status,401);
 env.BOOTSTRAP_TOKEN='retired-test-credential';
 assert.equal((await call('admin-load',{}, {Authorization:'Bearer retired-test-credential'})).status,401);
@@ -44,6 +49,7 @@ assert.equal(submitted.status,200,await submitted.clone().text());const receipt=
 assert.equal((await store.load()).state.guests[0].attendance,'accepted');
 assert.equal((await call('guest-submit',{token:invitation.token,answers,email:'guest@example.test'})).status,401);
 const manage=receipt.manageUrl.split('#rsvp-edit=')[1];assert.equal((await call('guest-manage',{token:manage})).status,200);
+assert.equal((await store.claimEmails('2099-01-01T00:00:00.000Z')).length,0,'Enabling delivery must leave older queued messages unsent');
 const history=await store.history();assert.equal(history.activity[0].kind,'rsvp');assert.ok(!JSON.stringify(history).includes(manage));
 // Duplicate outbox IDs force the whole transaction to roll back, including token consumption.
 await store.addSession({tokenHash:'rollback',partyId:initial.parties[0].id,expires:'2099-01-01T00:00:00.000Z'});

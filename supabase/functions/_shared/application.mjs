@@ -9,7 +9,7 @@ export function createApplication({store,authenticate,origins,siteUrl,emailConfi
     async function sendPending() {
         if(!emailReady)return {sent:0,configured:false};
         let sent=0;
-        for(const item of await store.claimEmails()){
+        for(const item of await store.claimEmails(emailConfig?.sendAfter)){
             try{
                 const response=await fetcher('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${emailConfig.apiKey}`,'Content-Type':'application/json','Idempotency-Key':item.id},body:JSON.stringify({from:emailConfig.from,...item.message})});
                 if(!response.ok)throw Error(`Email provider returned ${response.status}`);
