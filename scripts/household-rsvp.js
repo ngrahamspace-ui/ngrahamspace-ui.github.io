@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const deadlineLabel = "28 February 2027";
     const deadlineAt = Date.parse("2027-03-01T00:00:00Z");
     const closedMessage = `RSVPs and amendments closed at the end of ${deadlineLabel} (UK time). Please contact Nick or Belinda directly about any changes.`;
-    const amendmentHelp = `Use your private amendment link to update your attendance, meal choices and other details through ${deadlineLabel} (UK time). RSVPs and amendment links close at the end of that day. After the deadline, please contact Nick or Belinda directly about any changes. If you can no longer attend, please let us know as soon as possible.`;
+    const amendmentHelp = `Use your private amendment link to update your attendance, meal choices and other details by ${deadlineLabel} (UK time). RSVPs and amendment links close at the end of that day. After the deadline, please contact Nick or Belinda directly about any changes. If you can no longer attend, please let us know as soon as possible.`;
     const deadline = document.querySelector('.rsvp-deadline');
     if (deadline) deadline.innerHTML = `Please respond by <strong><time datetime="2027-02-28">${deadlineLabel}</time></strong>. Amendment links also close at the end of this day (UK time).`;
     const deadlineFaq = [...document.querySelectorAll('details')].find(item => item.querySelector('summary')?.textContent === 'When should I RSVP by?');
@@ -484,7 +484,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const link = element("a", "", "Your private amendment link");
                 link.href = result.manageUrl; link.style.display = "block";
                 text.append(link); showStep(3);
-                text.append(element('span', 'form-help', `Changes are available through ${deadlineLabel} (UK time). The link closes at the end of that day.`));
+                text.append(element('span', 'form-help', `Please make any changes by ${deadlineLabel} (UK time). The link closes at the end of that day.`));
             } catch (error) { announce(error.message); }
             finally { button.disabled = false; }
         }

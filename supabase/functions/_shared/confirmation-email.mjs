@@ -25,7 +25,7 @@ export function confirmationEmail({guests,song,manageUrl,deadline,amended=false}
         if(accepted&&g.needs)lines.push(`Dietary requirements / other needs: ${g.needs}`);
         return {name:g.name,lines};
     });
-    const changeHelp=`You can update your reply through ${deadline} (UK time). After that, please contact Nick or Belinda directly.`;
+    const changeHelp=`You can update your reply by ${deadline} (UK time). After that, please contact Nick or Belinda directly.`;
     const linkHelp='Keep this email and your link private. After making a change, use the new link in your latest confirmation email.';
     const text=`Nick & Belinda\n9 June 2027 · Eastington Park\n\n${title}\n\n${intro}\n\n${sections.map(s=>[s.name,...s.lines].join('\n')).join('\n\n')}${song?`\n\nSong suggestion: ${song}`:''}\n\nAmend your RSVP:\n${manageUrl}\n\n${changeHelp}\n${linkHelp}\n\nWith love,\nNick & Belinda`;
     const cards=sections.map(s=>`<tr><td style="padding:20px 0;border-bottom:1px solid #eee7dc;"><h3 style="margin:0 0 8px;font:normal 24px Georgia,serif;color:#26372c;">${emailEscape(s.name)}</h3>${s.lines.map((line,index)=>`<p style="margin:0 0 6px;${index===0?'font-weight:bold;color:#435746;':''}white-space:pre-line;overflow-wrap:anywhere;">${emailEscape(line)}</p>`).join('')}</td></tr>`).join('');
