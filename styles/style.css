@@ -568,6 +568,16 @@ a {
     background-size: cover;
 }
 
+.countdown__image::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    filter: blur(7px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 30%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 30%, #000 100%);
+}
+
 .countdown__overlay {
     z-index: -1;
     background: rgba(21, 31, 24, 0.62);
