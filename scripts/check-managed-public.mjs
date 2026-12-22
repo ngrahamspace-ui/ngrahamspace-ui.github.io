@@ -18,7 +18,7 @@ assert.equal(request('/admin/').status,302);
 const client=request('/scripts/wedding-client.mjs');assert.equal(client.status,200);assert.ok(client.body.includes('export function createClient'));
 const loaded=await import('data:text/javascript;base64,'+Buffer.from(client.body).toString('base64'));assert.equal(typeof loaded.createClient,'function');
 const model=request('/scripts/wedding-model.mjs');assert.equal(model.status,200);const domain=await import('data:text/javascript;base64,'+Buffer.from(model.body).toString('base64'));assert.equal(domain.CAPACITY,10);assert.equal(domain.RSVP_CLOSES_AT,Date.parse('2027-03-01T00:00:00Z'));assert.equal(domain.rsvpIsClosed(domain.RSVP_CLOSES_AT-1),false);assert.equal(domain.rsvpIsClosed(domain.RSVP_CLOSES_AT),true);
-assert.deepEqual(domain.MAINS,['Slow cooked blade of beef','Pan roasted salmon fillet','Falafel and polenta burger']);
+assert.deepEqual(domain.MAINS,['Slow cooked blade of beef','Pan roasted salmon fillet','Smoked tofu Katsu curry']);
 const fixture=domain.mutate(domain.emptyState(),{type:'save-guest',guest:{id:'public-module-test',name:'Module verification',partyId:'__new__'}}).state;
 assert.equal(domain.mutate(fixture,{type:'place-guest',guestId:'public-module-test',tableId:'table-1',seat:8}).state.guests[0].seat,8);
 const admin=request('/scripts/admin.mjs');assert.equal(admin.status,200);assert.ok(admin.body.includes('data-drop-party'));assert.ok(admin.body.includes('data-drop-seat'));assert.ok(admin.body.includes("addEventListener('dragstart'"));

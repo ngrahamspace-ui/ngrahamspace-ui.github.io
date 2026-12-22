@@ -5,7 +5,7 @@ const confirmationDishDescriptions={
     'Warm Asian duck salad':'Crisp noodles, plum and hoisin dressing',
     'Slow cooked blade of beef':'Creamed potatoes, savoy cabbage, mushrooms and braising jus',
     'Pan roasted salmon fillet':'Crushed new potatoes, fine green beans, lemon and chive cream sauce',
-    'Falafel and polenta burger':'Charcoal burger bun, caramelised onions, spiced tomato relish, baby gem and wedges'
+    'Smoked tofu Katsu curry':'Steamed sticky rice, sesame and Asian greens'
 };
 const confirmationDish=dish=>confirmationDishDescriptions[dish]?`${dish} — ${confirmationDishDescriptions[dish]}`:dish;
 

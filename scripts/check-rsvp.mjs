@@ -6,7 +6,7 @@ import { MAINS } from './wedding-model.mjs';
 const html = readFileSync('_preview/index.html', 'utf8');
 const staticMains=JSDOM.fragment(html).querySelector('#guestMealTemplate').content.querySelector('[data-guest-field="main"]');
 assert.deepEqual([...staticMains.options].slice(1).map(option=>option.value), MAINS);
-const legacyHtml=html.replaceAll('Slow cooked blade of beef','10-hour slow-braised shin of beef').replaceAll('Pan roasted salmon fillet','Sea bass fillet').replaceAll('Falafel and polenta burger','Chargrilled cauliflower steak').replace('Creamed potatoes, savoy cabbage, mushrooms and braising jus','Previous beef description').replace('Crushed new potatoes, fine green beans, lemon and chive cream sauce','Previous fish description').replace('Charcoal burger bun, caramelised onions, spiced tomato relish, baby gem and wedges','Previous vegetarian description');
+const legacyHtml=html.replaceAll('Slow cooked blade of beef','10-hour slow-braised shin of beef').replaceAll('Pan roasted salmon fillet','Sea bass fillet').replaceAll('Smoked tofu Katsu curry','Chargrilled cauliflower steak').replace('Creamed potatoes, savoy cabbage, mushrooms and braising jus','Previous beef description').replace('Crushed new potatoes, fine green beans, lemon and chive cream sauce','Previous fish description').replace('Steamed sticky rice, sesame and Asian greens','Previous vegetarian description');
 const dom = new JSDOM(legacyHtml, { url: 'https://nickandbelinda.com/', runScripts: 'outside-only' });
 const w = dom.window;
 await new Promise(resolve => w.addEventListener('load', resolve));
@@ -19,7 +19,7 @@ const updatedMains=d.getElementById('guestMealTemplate').content.querySelector('
 assert.deepEqual([...updatedMains.options].slice(1).map(option=>option.value), MAINS, 'Previously generated pages must receive the current main courses');
 assert.equal(updatedMains.options[1].dataset.description,'Creamed potatoes, savoy cabbage, mushrooms and braising jus');
 assert.equal(updatedMains.options[2].dataset.description,'Crushed new potatoes, fine green beans, lemon and chive cream sauce');
-assert.equal(updatedMains.options[3].dataset.description,'Charcoal burger bun, caramelised onions, spiced tomato relish, baby gem and wedges');
+assert.equal(updatedMains.options[3].dataset.description,'Steamed sticky rice, sesame and Asian greens');
 const click = id => d.getElementById(id).click();
 const change = control => control.dispatchEvent(new w.Event('change', { bubbles: true }));
 const cards = () => [...d.querySelectorAll('.household-guest')];
@@ -123,6 +123,13 @@ assert.equal(d.querySelectorAll('#our-adventures [data-adventure-photo]').length
 assert(html.includes('park at Eastington Park and leave your car there for the celebrations'));
 console.log('PASS: exact and unique first/surname lookup; explicit name confirmation, rejection and cancellation; individual solo RSVP; ambiguous names blocked; all 9 meal combinations; couple/family mixed attendance; validation; review/edit/reset; no real submissions.');
 dom.window.close();
+
+const burgerDom=new JSDOM(html.replaceAll('Smoked tofu Katsu curry','Falafel and polenta burger'),{url:'https://nickandbelinda.com/',runScripts:'outside-only'});
+await new Promise(resolve=>burgerDom.window.addEventListener('load',resolve));
+burgerDom.window.eval(readFileSync('scripts/household-rsvp.js','utf8'));
+burgerDom.window.document.dispatchEvent(new burgerDom.window.Event('DOMContentLoaded'));
+assert.equal(burgerDom.window.document.getElementById('guestMealTemplate').content.querySelector('[data-guest-field="main"]').options[3].value,MAINS[2],'Previously published burger options upgrade to tofu curry');
+burgerDom.window.close();
 
 const {RSVP_CLOSES_AT}=await import('./wedding-model.mjs');
 const closedDom=new JSDOM(html,{url:'https://nickandbelinda.com/#rsvp-edit=old-link',runScripts:'outside-only'}),cw=closedDom.window;
