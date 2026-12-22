@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {JSDOM} from 'jsdom';
-import {emptyState,mutate,statistics,STARTERS,MAINS,csv,applyResponse,matchGuestName,roster,normaliseMenu,menuForGuest} from './wedding-model.mjs';
+import {emptyState,mutate,statistics,STARTERS,MAINS,csv,applyResponse,matchGuestName,roster,normaliseMenu,normaliseSeating,tableCapacity,validateState,menuForGuest} from './wedding-model.mjs';
 import {createApplication} from '../supabase/functions/_shared/application.mjs';
 import {createClient as createPublicClient} from './wedding-client.mjs';
 
@@ -16,32 +16,50 @@ assert.equal(guestRequest.url,'https://workspace.example/api');assert.equal(gues
 await assert.rejects(managedClient.request('admin-load'),/private wedding workspace/);
 globalThis.fetch=originalFetch;
 
+const plan=emptyState();
+assert.equal(plan.tables.length,10);
+assert.equal(plan.tables.filter(t=>tableCapacity(t)===12).length,9);
+assert.equal(plan.tables.reduce((total,t)=>total+tableCapacity(t),0),110);
+assert.equal(plan.tables.at(-1).name,'Sweetheart table');
+let couple=mutate(plan,{type:'save-party',party:{id:'couple',name:'Couple'}}).state;
+for(let i=0;i<3;i++)couple=mutate(couple,{type:'save-guest',guest:{id:'couple-'+i,name:'Person '+i,partyId:'couple'}}).state;
+couple=mutate(couple,{type:'seat-guests',guestIds:['couple-0','couple-1'],tableId:'table-11'}).state;
+assert.throws(()=>mutate(couple,{type:'seat-guests',guestIds:['couple-2'],tableId:'table-11'}),/only 0 free/);
+assert.throws(()=>mutate(couple,{type:'place-guest',guestId:'couple-2',tableId:'table-11',seat:3}),/between 1 and 2/);
+const invalid=structuredClone(couple);Object.assign(invalid.guests[2],{tableId:'table-11',seat:3});
+assert.throws(()=>validateState(invalid),/between 1 and 2/);
+const legacy=structuredClone(invalid);legacy.tables.push({id:'table-10',name:'Table 10'});legacy.tables.find(t=>t.id==='table-11').name='Table 11';legacy.guests[0].tableId='table-10';
+const migrated=normaliseSeating(legacy);
+assert.equal(migrated.tables.length,10);assert.equal(migrated.tables.at(-1).name,'Sweetheart table');
+assert.equal(migrated.guests[0].tableId,null);assert.equal(migrated.guests[2].tableId,null);
+assert.equal(migrated.guests[1].tableId,'table-11');assert.equal(migrated.guests[1].seat,2);
+assert.deepEqual(normaliseSeating(migrated),migrated);validateState(migrated);
 let state=emptyState();
 state=mutate(state,{type:'save-party',party:{id:'p',name:'Example family',email:'',confirmed:true}}).state;
-for(let i=0;i<12;i++)state=mutate(state,{type:'save-guest',guest:{id:`g${i}`,name:`Guest ${i}`,partyId:'p'}}).state;
-state=mutate(state,{type:'seat-guests',guestIds:state.guests.slice(0,10).map(g=>g.id),tableId:'table-1'}).state;
-assert.equal(state.guests.filter(g=>g.tableId==='table-1').length,10);
-assert.throws(()=>mutate(state,{type:'seat-guests',guestIds:['g10'],tableId:'table-1'}),/only 0 free/);
+for(let i=0;i<14;i++)state=mutate(state,{type:'save-guest',guest:{id:`g${i}`,name:`Guest ${i}`,partyId:'p'}}).state;
+state=mutate(state,{type:'seat-guests',guestIds:state.guests.slice(0,12).map(g=>g.id),tableId:'table-1'}).state;
+assert.equal(state.guests.filter(g=>g.tableId==='table-1').length,12);
+assert.throws(()=>mutate(state,{type:'seat-guests',guestIds:['g12'],tableId:'table-1'}),/only 0 free/);
 assert.throws(()=>mutate(state,{type:'seat-guests',guestIds:['g0','g0'],tableId:'table-2'}),/Select guests/);
-assert.equal(state.guests.filter(g=>g.tableId==='table-1').length,10,'A failed assignment must not change the original');
-let places=mutate(state,{type:'place-guest',guestId:'g10',tableId:'table-1',seat:5}).state;
-assert.equal(places.guests.find(g=>g.id==='g10').seat,5);assert.equal(places.guests.find(g=>g.id==='g4').tableId,null,'Dropping an unseated guest on a full table seat unseats the former occupant');
+assert.equal(state.guests.filter(g=>g.tableId==='table-1').length,12,'A failed assignment must not change the original');
+let places=mutate(state,{type:'place-guest',guestId:'g12',tableId:'table-1',seat:5}).state;
+assert.equal(places.guests.find(g=>g.id==='g12').seat,5);assert.equal(places.guests.find(g=>g.id==='g4').tableId,null,'Dropping an unseated guest on a full table seat unseats the former occupant');
 places=mutate(places,{type:'place-guest',guestId:'g4',tableId:'table-2',seat:9}).state;
-places=mutate(places,{type:'place-guest',guestId:'g10',tableId:'table-2',seat:9}).state;
+places=mutate(places,{type:'place-guest',guestId:'g12',tableId:'table-2',seat:9}).state;
 assert.equal(places.guests.find(g=>g.id==='g4').tableId,'table-1');assert.equal(places.guests.find(g=>g.id==='g4').seat,5,'A swap preserves the original place');
-assert.equal(places.guests.find(g=>g.id==='g10').tableId,'table-2');assert.equal(places.guests.filter(g=>g.tableId==='table-1').length,10);
-assert.throws(()=>mutate(places,{type:'place-guest',guestId:'g10',tableId:'table-1',seat:11}),/between 1 and 10/);
+assert.equal(places.guests.find(g=>g.id==='g12').tableId,'table-2');assert.equal(places.guests.filter(g=>g.tableId==='table-1').length,12);
+assert.throws(()=>mutate(places,{type:'place-guest',guestId:'g12',tableId:'table-1',seat:13}),/between 1 and 12/);
 assert.throws(()=>mutate(places,{type:'place-guest',guestId:'missing',tableId:'table-1',seat:1}),/eligible/);
-assert.throws(()=>mutate(places,{type:'place-guest',guestId:'g10',tableId:'missing',seat:1}),/existing table/);
+assert.throws(()=>mutate(places,{type:'place-guest',guestId:'g12',tableId:'missing',seat:1}),/existing table/);
 state=mutate(state,{type:'save-guest',guest:{...state.guests[0],attendance:'declined'}}).state;
 assert.equal(state.guests[0].tableId,null,'Declining clears a seat');
 assert.throws(()=>mutate(state,{type:'place-guest',guestId:'g0',tableId:'table-2',seat:1}),/eligible/);
 state=mutate(state,{type:'save-guest',guest:{...state.guests[1],event:'evening'}}).state;
 assert.equal(state.guests[1].tableId,null,'Evening guests cannot keep day seats');
 state=mutate(state,{type:'save-guest',guest:{...state.guests[2],archived:true}}).state;
-assert.equal(statistics(state).total,11);
+assert.equal(statistics(state).total,13);
 const restored=mutate(state,{type:'save-guest',guest:{...state.guests[2],archived:false}}).state;
-assert.equal(statistics(restored).total,12);
+assert.equal(statistics(restored).total,14);
 assert.throws(()=>mutate(state,{type:'delete-party',id:'p'}),/Move all guests/);
 assert.throws(()=>mutate(state,{type:'delete-table',id:'table-1'}),/Remove guests/);
 const newcomers=mutate(emptyState(),{type:'save-guest',guest:{id:'n',name:'New Person',partyId:'__new__'}}).state;
@@ -140,7 +158,7 @@ const w=dom.window;w.WEDDING_CONFIG={previewApi:'/__preview/api'};w.confirm=()=>
 const uiStore=memoryStore(fixture);const uiApi=createApplication({store:uiStore,authenticate:async()=>({id:'owner'}),origins:['http://127.0.0.1'],siteUrl:'http://127.0.0.1/'});
 w.fetch=(url,init)=>uiApi(new Request('http://127.0.0.1'+url,init));w.structuredClone=structuredClone;
 const clientSource=(await readFile(new URL('./wedding-client.mjs',import.meta.url),'utf8')).replace('export function createClient','function createClient');w.eval(clientSource+'\nwindow.createClient=createClient;');
-Object.assign(w,{emptyState,statistics,activeGuests:(await import('./wedding-model.mjs')).activeGuests,eligibleForSeat:(await import('./wedding-model.mjs')).eligibleForSeat,matchesFilter:(await import('./wedding-model.mjs')).matchesFilter,STARTERS,MAINS,menuForGuest,WINES:(await import('./wedding-model.mjs')).WINES,CAPACITY:10,csv});
+Object.assign(w,{emptyState,statistics,activeGuests:(await import('./wedding-model.mjs')).activeGuests,eligibleForSeat:(await import('./wedding-model.mjs')).eligibleForSeat,matchesFilter:(await import('./wedding-model.mjs')).matchesFilter,STARTERS,MAINS,menuForGuest,WINES:(await import('./wedding-model.mjs')).WINES,CAPACITY:12,tableCapacity:(await import('./wedding-model.mjs')).tableCapacity,csv});
 const adminSource=(await readFile(new URL('./admin.mjs',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'');
 await w.eval('(async()=>{'+adminSource+'})()');
 const waitFor=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('UI did not reach expected state.');};
@@ -150,7 +168,7 @@ assert.equal(form.querySelector('[name=partyId]').value,'__new__');form.dispatch
 w.document.querySelector('[data-view=guests]').click();assert(!w.document.getElementById('view').querySelector('img'),'Guest names must be escaped');assert(w.document.getElementById('view').textContent.includes('<img src=x'));
 w.document.querySelector('[data-view=parties]').click();assert.equal(w.document.querySelectorAll('.solo-guest').length,1);assert.equal(w.document.querySelectorAll('.party-card').length,1,'Solo invitations use the side list while shared invitations retain their cards');assert(!w.document.querySelector('.solo-guest img'),'Solo names must be escaped');
 const partyGuestFilter=w.document.getElementById('partyGuestFilter');partyGuestFilter.value='grouped';partyGuestFilter.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(w.document.querySelectorAll('.party-pool [data-select]').length,2,'The guest finder can filter grouped guests');
-w.document.querySelector('[data-view=seating]').click();assert.equal(w.document.querySelectorAll('.table-card').length,11);assert.equal(w.document.querySelectorAll('.seat').length,110);
+w.document.querySelector('[data-view=seating]').click();assert.equal(w.document.querySelectorAll('.table-card').length,10);assert.equal(w.document.querySelectorAll('.seat').length,110);
 const check=w.document.querySelector('[data-select=day]');check.checked=true;check.dispatchEvent(new w.Event('change',{bubbles:true}));w.document.querySelector('[data-action=seat-selected]').click();await waitFor(()=>w.document.querySelector('.seat-name')?.textContent.startsWith('Alex Example'));
 assert.equal((await uiStore.load()).state.guests.find(g=>g.id==='day').seat,1);
 w.document.querySelector('[data-view=parties]').click();
@@ -196,7 +214,7 @@ async function stop(){if(!child)return;const proc=child;child=null;await new Pro
 async function httpCall(action,data={}){const res=await fetch(`http://127.0.0.1:${port}/__preview/api`,{method:'POST',headers:{'Content-Type':'application/json','X-Wedding-Admin':'1'},body:JSON.stringify({action,...data})});return res.json();}
 try{await start();let data=await httpCall('admin-load');data=await httpCall('admin-mutate',{revision:data.revision,change:{type:'save-guest',guest:{id:'persist',name:'Persists Across Restarts',partyId:'__new__'}}});assert.equal(data.state.guests.length,1);await stop();await start();assert.equal((await httpCall('admin-load')).state.guests[0].name,'Persists Across Restarts');for(const filename of ['/.private/guest-import.json','/outputs/guest-list-20261220/build.mjs','/supabase/migrations/202612200001_wedding_admin.sql','/.git/config'])assert.equal((await fetch(`http://127.0.0.1:${port}${filename}`)).status,404);}
 finally{await stop();}
-console.log('PASS: ten-seat capacity and atomic moves; archive/decline handling; live add/rename/group lookup; duplicate-name protection; RSVP validation, amendment and replay handling; admin authorization and origin checks; stale-edit conflicts; email failure retention; CSV and HTML escaping; admin UI guest editing and seating; private-file blocking and SQLite restart persistence.');
+console.log('PASS: twelve-seat guest tables and two-seat sweetheart capacity and atomic moves; archive/decline handling; live add/rename/group lookup; duplicate-name protection; RSVP validation, amendment and replay handling; admin authorization and origin checks; stale-edit conflicts; email failure retention; CSV and HTML escaping; admin UI guest editing and seating; private-file blocking and SQLite restart persistence.');
 
 // The authoritative deadline applies to old links and forms opened before midnight.
 const {RSVP_CLOSES_AT,rsvpIsClosed}=await import('./wedding-model.mjs');

@@ -64,7 +64,7 @@ await store.emailResult(claimed[0].id,'sent','provider-id',null);assert.equal((a
 const liveRevision=(await store.load()).revision;
 const seatSaved=await call('admin-mutate',{revision:liveRevision,change:{type:'place-guest',guestId:'test-guest',tableId:'table-1',seat:6}},auth);
 assert.equal(seatSaved.status,200);assert.equal((await store.load()).state.guests[0].seat,6,'Exact placements persist through the authenticated Worker and D1 adapter');
-const invalidSeat=await call('admin-mutate',{revision:liveRevision+1,change:{type:'place-guest',guestId:'test-guest',tableId:'table-1',seat:11}},auth);
+const invalidSeat=await call('admin-mutate',{revision:liveRevision+1,change:{type:'place-guest',guestId:'test-guest',tableId:'table-1',seat:13}},auth);
 assert.equal(invalidSeat.status,400);assert.equal((await store.load()).revision,liveRevision+1);
 db.close();console.log('Managed workspace: D1 transactions, authorization, RSVP persistence and token rotation passed.');
 
@@ -72,7 +72,7 @@ db.close();console.log('Managed workspace: D1 transactions, authorization, RSVP 
 const {JSDOM}=await import('jsdom');
 const {assets}=await import(generated?'../worker/assets.mjs':'../.private/managed-wedding-admin/worker/assets.mjs');
 for(const [route,asset] of Object.entries(assets)){const response=await worker.fetch(new Request(origin+route,{headers:auth}),env,{});assert.equal(response.status,200);assert.equal(await response.text(),asset.body,`The build must preserve the browser module at ${route}`);}
-const {statistics,activeGuests,eligibleForSeat,matchesFilter,menuForGuest,WINES,CAPACITY,csv}=await import(generated?'../worker/wedding-model.mjs':'./wedding-model.mjs');
+const {statistics,activeGuests,eligibleForSeat,matchesFilter,menuForGuest,WINES,CAPACITY,tableCapacity,csv}=await import(generated?'../worker/wedding-model.mjs':'./wedding-model.mjs');
 const dom=new JSDOM(assets['/admin/'].body,{url:origin+'/admin/',runScripts:'outside-only'}),w=dom.window;
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
 w.structuredClone=structuredClone;w.WEDDING_CONFIG={managedApi:'/api'};
@@ -80,7 +80,7 @@ let uiState=structuredClone(initial),uiRevision=1,failNext=false;
 uiState.parties[0].song='Dancing Queen — ABBA <img src=x onerror=alert(1)>';
 w.fetch=async(url,options)=>{const body=JSON.parse(options.body);if(body.action==='admin-mutate'){if(failNext){failNext=false;return new Response('{"error":"Another admin changed these records. Refresh and try again.","conflict":true}',{status:409});}uiState=mutate(uiState,body.change).state;uiRevision++;}return new Response(JSON.stringify({state:uiState,revision:uiRevision,activity:[],emails:[],capabilities:{email:false}}));};
 w.eval(assets['/scripts/wedding-client.mjs'].body.replace('export function createClient','function createClient')+'\nwindow.createClient=createClient;');
-Object.assign(w,{emptyState,statistics,activeGuests,eligibleForSeat,matchesFilter,STARTERS,MAINS,menuForGuest,WINES,CAPACITY,csv});
+Object.assign(w,{emptyState,statistics,activeGuests,eligibleForSeat,matchesFilter,STARTERS,MAINS,menuForGuest,WINES,CAPACITY,tableCapacity,csv});
 await w.eval('(async()=>{'+assets['/scripts/admin.mjs'].body.replace(/^import .*;\n/gm,'')+'})()');
 assert.equal(w.document.getElementById('workspace').hidden,false);assert.equal(w.document.getElementById('login').hidden,true);
 w.document.querySelector('[data-view=songs]').click();
@@ -100,7 +100,7 @@ w.document.getElementById('addGuest').click();const form=w.document.getElementBy
 for(let count=0;count<100&&w.document.getElementById('editor').open;count++)await new Promise(resolve=>setTimeout(resolve,10));
 assert.ok(uiState.guests.some(g=>g.name==='Added in hosted admin'));
 w.document.querySelector('[data-view=seating]').click();assert.equal(w.document.querySelectorAll('.seat').length,110);
-assert.equal(w.document.querySelectorAll('.table-surface').length,11);
+assert.equal(w.document.querySelectorAll('.table-surface').length,10);
 const waitFor=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(resolve=>setTimeout(resolve,10));}throw Error('Planner did not reach the expected state.');};
 const tick=()=>new Promise(resolve=>setTimeout(resolve,15));
 const event=(type,transfer)=>{const value=new w.Event(type,{bubbles:true,cancelable:true});Object.defineProperty(value,'dataTransfer',{value:transfer});return value;};
@@ -153,9 +153,9 @@ selectGuest(firstId);byId('[data-move-to-party]','moveToParty',secondParty).clic
 const beforeSplit=uiState.guests.find(g=>g.id===firstId);await drop(splitSource,d.querySelector('[data-drop-solo]'));const afterSplit=uiState.guests.find(g=>g.id===firstId);assert.notEqual(afterSplit.partyId,secondParty);assert.deepEqual({...afterSplit,partyId:beforeSplit.partyId},beforeSplit);assert.equal(d.querySelectorAll('.solo-guest').length,2,'Dragging from a group into Solo gives the person an individual RSVP');
 selectGuest(firstId);byId('[data-move-to-party]','moveToParty',secondParty).click();await tick();showGuests('all');selectGuest(firstId);selectGuest(secondId);d.querySelector('[data-action=make-solo]').click();await tick();assert.notEqual(uiState.guests.find(g=>g.id===firstId).partyId,uiState.guests.find(g=>g.id===secondId).partyId);assert.equal(d.querySelectorAll('.solo-guest').length,2,'The keyboard alternative makes each selected guest solo');assert(d.querySelector('[data-action=make-solo]').disabled);
 d.querySelector('[data-view=seating]').click();
-for(let i=0;i<9;i++){uiState=mutate(uiState,{type:'save-guest',guest:{id:'full-'+i,name:'Capacity Guest '+i,partyId:firstParty}}).state;uiState=mutate(uiState,{type:'place-guest',guestId:'full-'+i,tableId:'table-1',seat:i<6?i+1:i+2}).state;}
+for(let i=0;i<11;i++){uiState=mutate(uiState,{type:'save-guest',guest:{id:'full-'+i,name:'Capacity Guest '+i,partyId:firstParty}}).state;uiState=mutate(uiState,{type:'place-guest',guestId:'full-'+i,tableId:'table-1',seat:i<6?i+1:i+2}).state;}
 uiRevision++;d.getElementById('refresh').click();await tick();const fullRevision=uiRevision;
-await drop(poolGuest(secondId),Array.from(d.querySelectorAll('.table-card')).find(node=>node.dataset.dropTable==='table-1'));assert.equal(uiRevision,fullRevision);assert.equal(uiState.guests.filter(g=>g.tableId==='table-1').length,10);assert.ok(d.getElementById('toast').textContent.includes('Tables hold ten'));
+await drop(poolGuest(secondId),Array.from(d.querySelectorAll('.table-card')).find(node=>node.dataset.dropTable==='table-1'));assert.equal(uiRevision,fullRevision);assert.equal(uiState.guests.filter(g=>g.tableId==='table-1').length,12);assert.ok(d.getElementById('toast').textContent.includes('Guest tables hold 12'));
 assert.equal(d.querySelectorAll('.seat').length,110);
 w.document.querySelector('[data-view=activity]').click();assert.ok(w.document.getElementById('view').textContent.includes('every 30 seconds'));
 dom.window.close();console.log('Managed admin UI: compact solo invitations, guest filters, review and contact editing, automatic grouping, drag and drop, keyboard alternatives, exact seats, swaps, unseating, full-table rejection, save failures and 110 graphical seats passed.');

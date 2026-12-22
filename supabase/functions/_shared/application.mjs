@@ -1,10 +1,10 @@
-import {emptyState,mutate,normalise,matchGuestName,roster,applyResponse,normaliseMenu,RSVP_CLOSES_AT,RSVP_DEADLINE_LABEL,RSVP_CLOSED_MESSAGE,rsvpIsClosed} from '../../../scripts/wedding-model.mjs';
+import {emptyState,mutate,normalise,matchGuestName,roster,applyResponse,normaliseMenu,normaliseSeating,RSVP_CLOSES_AT,RSVP_DEADLINE_LABEL,RSVP_CLOSED_MESSAGE,rsvpIsClosed} from '../../../scripts/wedding-model.mjs';
 import {confirmationEmail} from './confirmation-email.mjs';
 const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(n=>n.toString(16).padStart(2,'0')).join('');
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const safeError=error=>error instanceof Error?error.message:'Unable to save. Please try again.';
 export function createApplication({store,authenticate,origins,siteUrl,emailConfig,fetcher=fetch,schedule,now=()=>Date.now()}) {
-    const loadSnapshot=async()=>{const snapshot=await store.load();return {...snapshot,state:normaliseMenu(snapshot.state)};};
+    const loadSnapshot=async()=>{const snapshot=await store.load();return {...snapshot,state:normaliseSeating(normaliseMenu(snapshot.state))};};
     const adminRecipients=(Array.isArray(emailConfig?.admin)?emailConfig.admin:[emailConfig?.admin]).filter(Boolean);
     const emailReady=!!(emailConfig?.apiKey&&emailConfig?.from&&adminRecipients.length);
     async function sendPending() {

@@ -22,7 +22,14 @@ export function normaliseMenu(state) {
     return changed?{...state,guests}:state;
 }
 export const WINES = ['Red', 'White', 'Rosé'];
-export const CAPACITY = 10;
+export const CAPACITY = 12;
+export const tableCapacity = table => table?.id === 'table-11' ? 2 : CAPACITY;
+export function normaliseSeating(state) {
+    const tables=state.tables.filter(t=>t.id!=='table-10').map(t=>t.id==='table-11'&&t.name==='Table 11'?{...t,name:'Sweetheart table'}:t);
+    // Return occupants of the removed table and excess sweetheart seats to the pool.
+    const guests=state.guests.map(g=>g.tableId==='table-10'||g.tableId==='table-11'&&g.seat>2?{...g,tableId:null,seat:null}:g);
+    return {...state,tables,guests};
+}
 export const normalise = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-GB');
 export const activeGuests = state => state.guests.filter(g => !g.archived);
 export function matchGuestName(state, input) {
@@ -39,7 +46,7 @@ const clean = (value, length = 120) => String(value ?? '').trim().slice(0, lengt
 const choose = (value, choices) => choices.includes(value) ? value : fail('Choose a valid option.');
 const email = value => { const v = clean(value, 254); if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) fail('Enter a valid email address.'); return v; };
 export function emptyState() {
-    return { guests: [], parties: [], tables: Array.from({length: 11}, (_,i) => ({id:`table-${i+1}`,name:`Table ${i+1}`})) };
+    return { guests: [], parties: [], tables: [...Array.from({length: 9}, (_,i) => ({id:`table-${i+1}`,name:`Table ${i+1}`})),{id:'table-11',name:'Sweetheart table'}] };
 }
 export function validateState(state) {
     if (!state || !Array.isArray(state.guests) || !Array.isArray(state.parties) || !Array.isArray(state.tables)) fail('Invalid guest data.');
@@ -62,7 +69,7 @@ export function validateState(state) {
         if (g.tableId) {
             if (!eligibleForSeat(g)) fail('Only day guests who have not declined can have a seat.');
             if (!state.tables.some(t=>t.id===g.tableId)) fail('Choose an existing table.');
-            if (!Number.isInteger(g.seat) || g.seat < 1 || g.seat > CAPACITY) fail('Seats must be between 1 and 10.');
+            if (!Number.isInteger(g.seat) || g.seat < 1 || g.seat > tableCapacity(state.tables.find(t=>t.id===g.tableId))) fail(`Seats must be between 1 and ${tableCapacity(state.tables.find(t=>t.id===g.tableId))}.`);
             const key=`${g.tableId}/${g.seat}`; if(seats.has(key)) fail('That seat is already occupied. Choose another seat.'); seats.add(key);
         } else if (g.seat !== null) fail('Choose a table before choosing a seat.');
     }
@@ -91,7 +98,7 @@ export function saveGuest(source, draft) {
     return guest;
 }
 export function mutate(state, action) {
-    const next=structuredClone(normaliseMenu(state));let summary='';
+    const next=structuredClone(normaliseSeating(normaliseMenu(state)));let summary='';
     if(action.type==='save-guest') {
         const input={...action.guest};
         if(input.partyId==='__new__'){
@@ -143,7 +150,7 @@ export function mutate(state, action) {
         const guest=next.guests.find(g=>g.id===action.guestId),table=next.tables.find(t=>t.id===action.tableId);
         if(!guest||!eligibleForSeat(guest))fail('Only eligible day guests can be seated.');
         if(!table)fail('Choose an existing table.');
-        if(!Number.isInteger(action.seat)||action.seat<1||action.seat>CAPACITY)fail('Seats must be between 1 and 10.');
+        if(!Number.isInteger(action.seat)||action.seat<1||action.seat>tableCapacity(table))fail(`Seats must be between 1 and ${tableCapacity(table)}.`);
         const other=next.guests.find(g=>g.tableId===table.id&&g.seat===action.seat&&g.id!==guest.id);
         if(other){other.tableId=guest.tableId;other.seat=guest.seat;}
         guest.tableId=table.id;guest.seat=action.seat;
@@ -154,8 +161,8 @@ export function mutate(state, action) {
         const table=next.tables.find(t=>t.id===action.tableId);
         if(action.tableId&&!table)fail('Choose an existing table.');
         const occupied=next.guests.filter(g=>g.tableId===action.tableId&&!ids.includes(g.id)).map(g=>g.seat);
-        const free=Array.from({length:CAPACITY},(_,i)=>i+1).filter(n=>!occupied.includes(n));
-        if(table && free.length<selected.length)fail(`That table has only ${free.length} free seat(s). Each table holds ten.`);
+        const free=Array.from({length:tableCapacity(table)},(_,i)=>i+1).filter(n=>!occupied.includes(n));
+        if(table && free.length<selected.length)fail(`That table has only ${free.length} free seat(s). ${table.name} holds ${tableCapacity(table)}.`);
         selected.forEach((g,i)=>{g.tableId=table?.id || null;g.seat=table?free[i]:null;});summary=table?`Assigned ${selected.length} guest(s) to ${table.name}`:`Unseated ${selected.length} guest(s)`;
     } else if(action.type==='import') {
         if(next.guests.length||next.parties.length)fail('Import is available only in an empty workspace.');
@@ -205,7 +212,7 @@ export function matchesFilter(g, filter, state) {
 export function roster(state,partyId) {return activeGuests(state).filter(g=>g.partyId===partyId).map(g=>({id:g.id,name:g.name,event:g.event}));}
 export function applyResponse(state,partyId,answers,contactEmail,song) {
     const members=roster(state,partyId);if(!Array.isArray(answers)||answers.length!==members.length||new Set(answers.map(a=>a.id)).size!==members.length)fail('Please reply for every guest in your invitation.');
-    const next=structuredClone(normaliseMenu(state));const p=next.parties.find(p=>p.id===partyId);if(!p)fail('Invitation no longer exists.');p.email=email(contactEmail);if(!p.email)fail('Enter your contact email.');p.song=clean(song,200);
+    const next=structuredClone(normaliseSeating(normaliseMenu(state)));const p=next.parties.find(p=>p.id===partyId);if(!p)fail('Invitation no longer exists.');p.email=email(contactEmail);if(!p.email)fail('Enter your contact email.');p.song=clean(song,200);
     for(const member of members){const answer=answers.find(a=>a.id===member.id);if(!answer)fail('Your invitation has changed. Please find it again.');
         const g=next.guests.find(g=>g.id===member.id);g.attendance=choose(answer.attendance,['accepted','declined']);g.respondedAt=new Date().toISOString();
         const meal=g.attendance==='accepted'&&g.event==='day',menu=menuForGuest(g);g.starter=meal?choose(answer.starter,menu.starters):'';g.main=meal?choose(answer.main,menu.mains):'';
